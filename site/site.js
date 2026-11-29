@@ -170,11 +170,13 @@ function choose(id) {
   document.getElementById("demo-project").textContent = daw.project;
 }
 
+const pressed = () => chips.find((chip) => chip.getAttribute("aria-pressed") === "true") ?? chips[0];
 for (const chip of chips) chip.addEventListener("click", () => choose(chip.dataset.daw));
-movePill(chips.find((chip) => chip.getAttribute("aria-pressed") === "true") ?? chips[0]);
-window.addEventListener("resize", () => {
-  movePill(chips.find((chip) => chip.getAttribute("aria-pressed") === "true") ?? chips[0]);
-});
+movePill(pressed());
+window.addEventListener("resize", () => movePill(pressed()));
+// A chip is one width until its web font arrives and another after, and the page's script runs
+// first, so the pill is placed again once the fonts are in.
+document.fonts.ready.then(() => movePill(pressed()));
 
 // ---- The glide -----------------------------------------------------------------------------------
 
