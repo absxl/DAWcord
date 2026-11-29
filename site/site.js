@@ -175,7 +175,9 @@ for (const link of document.querySelectorAll('a[href^="#"], a[href="/"], a[href=
   if (href.length > 1 && !target) continue;
   link.addEventListener("click", (event) => {
     event.preventDefault();
-    if (lenis) lenis.scrollTo(target ?? 0, { offset: -76, duration: 1.1 });
+    // A number, not the element: the glide goes to an exact place, clear of the header.
+    const to = target ? target.getBoundingClientRect().top + window.scrollY - 84 : 0;
+    if (lenis) lenis.scrollTo(to, { duration: 1.1 });
     else if (target) target.scrollIntoView();
     else window.scrollTo(0, 0);
     history.pushState(null, "", href);
@@ -334,7 +336,15 @@ if (FINE_POINTER && !REDUCED) {
 if (!REDUCED) {
   for (const item of document.querySelectorAll("details")) {
     item.querySelector("summary")?.addEventListener("click", (event) => {
-      if (!item.open) return;
+      // A closed details does not render its answer, so there is nothing to animate from:
+      // open it held shut for one frame, then let it unfold.
+      if (!item.open) {
+        event.preventDefault();
+        item.classList.add("opening");
+        item.open = true;
+        requestAnimationFrame(() => requestAnimationFrame(() => item.classList.remove("opening")));
+        return;
+      }
       // Closing: let the answer fold up first, then let the browser hide it.
       event.preventDefault();
       item.classList.add("closing");

@@ -20,7 +20,7 @@
     "brand": "node scripts/build-brand.mjs",
     "art": "node scripts/build-daw-art.mjs",
     "site": "node scripts/build-site.mjs",
-    "deploy:site": "wrangler deploy"
+    "deploy:site": "npx --yes wrangler deploy"
   },
   "dependencies": {
     "@fontsource/ibm-plex-sans": "^5.3.0",

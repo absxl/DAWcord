@@ -73,10 +73,12 @@
           <a class="btn btn--primary" href="https://github.com/absxl/DAWcord/releases/latest">Download</a>
         </div>
       </div>
+      <div class="nav__progress" aria-hidden="true"></div>
     </header>
 
     <main id="main">
       <section class="hero">
+        <canvas class="hero__wave" aria-hidden="true" data-parallax="-0.12"></canvas>
         <div class="wrap hero__grid">
           <div class="hero__text">
             <p class="eyebrow">Free · open source · Windows 10 and 11</p>
@@ -87,7 +89,7 @@
               choose to show.
             </p>
             <div class="hero__actions">
-              <a class="btn btn--primary btn--big" href="https://github.com/absxl/DAWcord/releases/latest">
+              <a class="btn btn--primary btn--big" data-magnetic href="https://github.com/absxl/DAWcord/releases/latest">
                 <img src="img/icons/download.svg" alt="" width="18" height="18" />
                 Download for Windows
               </a>
@@ -101,6 +103,7 @@
 
           <div class="hero__visual">
             <div class="switch" role="group" aria-label="The colours of each DAW">
+              <div class="switch__pill" aria-hidden="true"></div>
               <button type="button" class="switch__chip" data-daw="fl_studio" aria-pressed="true">
                 <img src="img/daw/fl_studio.png" alt="" width="18" height="18" />FL Studio
               </button>
@@ -128,22 +131,40 @@
         </div>
       </section>
 
+      <div class="ticker" aria-hidden="true">
+        <div class="ticker__track">
+          <div class="ticker__group">
+              <span class="ticker__item">Creating</span>
+              <span class="ticker__item">Mixing</span>
+              <span class="ticker__item">Mastering</span>
+              <span class="ticker__item">Sound Design</span>
+              <span class="ticker__item">Arranging</span>
+              <span class="ticker__item">Composing</span>
+              <span class="ticker__item">Producing</span>
+              <span class="ticker__item">Editing</span>
+              <span class="ticker__item">FL Studio</span>
+              <span class="ticker__item">Ableton Live</span>
+              <span class="ticker__item">Pro Tools</span>
+          </div>
+        </div>
+      </div>
+
       <section class="band" aria-label="At a glance">
-        <div class="wrap band__grid">
-          <div class="band__item">
-            <strong>3</strong>
+        <div class="wrap band__grid" data-reveal-group>
+          <div class="band__item" data-reveal>
+            <strong><span data-count="3">3</span></strong>
             <span>DAWs found on their own</span>
           </div>
-          <div class="band__item">
-            <strong>8 + 3</strong>
+          <div class="band__item" data-reveal>
+            <strong><span data-count="8">8</span> + <span data-count="3">3</span></strong>
             <span>statuses, plus your own</span>
           </div>
-          <div class="band__item">
+          <div class="band__item" data-reveal>
             <strong>0</strong>
             <span>accounts, ads or trackers</span>
           </div>
-          <div class="band__item">
-            <strong>33 MB</strong>
+          <div class="band__item" data-reveal>
+            <strong><span data-count="33">33</span> MB</strong>
             <span>in the tray, window closed</span>
           </div>
         </div>
@@ -151,7 +172,7 @@
 
       <section class="section" id="discord">
         <div class="wrap split">
-          <div>
+          <div data-reveal>
             <p class="eyebrow">On your Discord profile</p>
             <h2>Friends see what you're working on</h2>
             <p class="lead">
@@ -168,7 +189,7 @@
               >How to add the artwork to Discord<span aria-hidden="true"> →</span></a
             >
           </div>
-          <div class="demo" aria-label="An example of the card on Discord">
+          <div class="demo" data-reveal aria-label="An example of the card on Discord">
             <div class="demo__head">
               <span class="demo__avatar" aria-hidden="true"></span>
               <span class="demo__user">absol</span>
@@ -197,64 +218,64 @@
 
       <section class="section section--alt" id="features">
         <div class="wrap">
-          <div class="section__head">
+          <div class="section__head" data-reveal>
             <p class="eyebrow">Features</p>
             <h2>Everything in one small app</h2>
             <p class="lead">A native Windows program, built to stay out of your way while you work.</p>
           </div>
-          <div class="features">
-            <article class="feature">
+          <div class="features" data-reveal-group>
+            <article class="feature" data-reveal>
               <img src="img/icons/waveform.svg" alt="" width="24" height="24" />
               <h3>Rich Presence for three DAWs</h3>
               <p>FL Studio, Ableton Live and Pro Tools are found on their own. When several are open, the one in front is shown.</p>
             </article>
-            <article class="feature">
+            <article class="feature" data-reveal>
               <img src="img/icons/palette.svg" alt="" width="24" height="24" />
               <h3>The colours of your DAW</h3>
               <p>FL Studio orange, Ableton amber, Pro Tools steel blue. In dark, light or OLED, with more themes to come.</p>
             </article>
-            <article class="feature">
+            <article class="feature" data-reveal>
               <img src="img/icons/sparkle.svg" alt="" width="24" height="24" />
               <h3>Auto mode</h3>
               <p>Follows the sound your DAW outputs and goes idle after a quiet spell, so the card is right without a click.</p>
             </article>
-            <article class="feature">
+            <article class="feature" data-reveal>
               <img src="img/icons/sliders.svg" alt="" width="24" height="24" />
               <h3>Your own words</h3>
               <p>Eight statuses and three of your own, templates for both lines of the card, and up to two buttons.</p>
             </article>
-            <article class="feature">
+            <article class="feature" data-reveal>
               <img src="img/icons/chart.svg" alt="" width="24" height="24" />
               <h3>Session statistics</h3>
               <p>Time per project, DAW, day and week, with records, the hours you keep, and how this week compares to the last.</p>
             </article>
-            <article class="feature">
+            <article class="feature" data-reveal>
               <img src="img/icons/share.svg" alt="" width="24" height="24" />
               <h3>Share cards</h3>
               <p>A card of your week in your DAW's colours, made on your computer, to save or copy wherever you like.</p>
             </article>
-            <article class="feature">
+            <article class="feature" data-reveal>
               <img src="img/icons/power.svg" alt="" width="24" height="24" />
               <h3>Lives in the tray</h3>
               <p>Close the window and it keeps running on 33 MB. It comes back with a click or a shortcut you choose.</p>
             </article>
-            <article class="feature">
+            <article class="feature" data-reveal>
               <img src="img/icons/shield.svg" alt="" width="24" height="24" />
               <h3>Signed updates</h3>
               <p>From GitHub, Stable or Beta, with the release notes before anything is installed, and a way back.</p>
             </article>
-            <article class="feature">
+            <article class="feature" data-reveal>
               <img src="img/icons/keyboard.svg" alt="" width="24" height="24" />
               <h3>Shortcuts that make sense</h3>
               <p><kbd>Esc</kbd> hides the window, <kbd>Ctrl</kbd> <kbd>,</kbd> opens Settings, <kbd>Ctrl</kbd> <kbd>1</kbd> to <kbd>5</kbd> switch pages.</p>
             </article>
           </div>
-          <div class="themes">
-            <figure class="themes__item">
+          <div class="themes" data-reveal-group>
+            <figure class="themes__item" data-reveal>
               <img src="img/settings-light.png" width="1120" height="760" alt="The settings page in the light theme" loading="lazy" />
               <figcaption>Light</figcaption>
             </figure>
-            <figure class="themes__item">
+            <figure class="themes__item" data-reveal>
               <img src="img/dashboard-oled.png" width="1120" height="760" alt="The dashboard in the OLED theme, pure black" loading="lazy" />
               <figcaption>OLED</figcaption>
             </figure>
@@ -264,25 +285,25 @@
 
       <section class="section" id="daws">
         <div class="wrap">
-          <div class="section__head">
+          <div class="section__head" data-reveal>
             <p class="eyebrow">DAWs</p>
             <h2>Three today, more to come</h2>
             <p class="lead">Each one brings its detection and its colours. Tell us which one is missing.</p>
           </div>
-          <div class="daws">
-            <a class="daw" href="https://www.image-line.com/flstudio/" data-accent-card="fl_studio">
+          <div class="daws" data-reveal-group>
+            <a class="daw" data-reveal href="https://www.image-line.com/flstudio/" data-accent-card="fl_studio">
               <span class="daw__bar" aria-hidden="true"></span>
               <img src="img/daw/fl_studio.png" alt="" width="72" height="72" />
               <h3>FL Studio</h3>
               <p>Image-Line · <code>.flp</code></p>
             </a>
-            <a class="daw" href="https://www.ableton.com/en/live/" data-accent-card="ableton">
+            <a class="daw" data-reveal href="https://www.ableton.com/en/live/" data-accent-card="ableton">
               <span class="daw__bar" aria-hidden="true"></span>
               <img src="img/daw/ableton_live.png" alt="" width="72" height="72" />
               <h3>Ableton Live</h3>
               <p>Ableton · <code>.als</code></p>
             </a>
-            <a class="daw" href="https://www.avid.com/pro-tools" data-accent-card="pro_tools">
+            <a class="daw" data-reveal href="https://www.avid.com/pro-tools" data-accent-card="pro_tools">
               <span class="daw__bar" aria-hidden="true"></span>
               <img src="img/daw/pro_tools.png" alt="" width="72" height="72" />
               <h3>Pro Tools</h3>
@@ -294,7 +315,7 @@
 
       <section class="section section--alt" id="statistics">
         <div class="wrap split split--wide">
-          <div>
+          <div data-reveal>
             <p class="eyebrow">Statistics</p>
             <h2>Where your time goes</h2>
             <p class="lead">
@@ -309,12 +330,12 @@
               <li>Export to CSV or JSON whenever you like.</li>
             </ul>
           </div>
-          <figure class="tall">
+          <figure class="tall" data-reveal>
             <img src="img/stats.png" width="1120" height="1560" alt="The statistics page: figures with their change, charts, records, time per project and per DAW, and the list of sessions" loading="lazy" />
           </figure>
         </div>
         <div class="wrap share">
-          <figure class="share__card">
+          <figure class="share__card" data-reveal>
             <img src="img/share-card.png" width="1200" height="630" alt="A share card: 8 hours 7 minutes in the studio over the last 7 days, with sessions, projects, a streak, the top project and a heatmap" loading="lazy" />
             <figcaption>A share card, made on your computer. Nothing is uploaded.</figcaption>
           </figure>
@@ -323,26 +344,26 @@
 
       <section class="section" id="download">
         <div class="wrap">
-          <div class="section__head">
+          <div class="section__head" data-reveal>
             <p class="eyebrow">Download</p>
             <h2>Two ways to get it</h2>
           </div>
-          <div class="downloads">
-            <article class="download">
+          <div class="downloads" data-reveal-group>
+            <article class="download" data-reveal>
               <img src="img/icons/download.svg" alt="" width="28" height="28" />
               <h3>Installer</h3>
               <p class="download__file"><code>DAWcord_&lt;version&gt;_x64-setup.exe</code></p>
               <p>3.4 MB. Installs for your Windows account, without administrator rights, and appears in the Start menu.</p>
             </article>
-            <article class="download">
+            <article class="download" data-reveal>
               <img src="img/icons/box.svg" alt="" width="28" height="28" />
               <h3>Portable</h3>
               <p class="download__file"><code>DAWcord_&lt;version&gt;_x64-portable.exe</code></p>
               <p>8.1 MB. One file to put anywhere and run. No installer, no entries in the Start menu.</p>
             </article>
           </div>
-          <div class="downloads__actions">
-            <a class="btn btn--primary btn--big" href="https://github.com/absxl/DAWcord/releases/latest">Get the latest release</a>
+          <div class="downloads__actions" data-reveal>
+            <a class="btn btn--primary btn--big" data-magnetic href="https://github.com/absxl/DAWcord/releases/latest">Get the latest release</a>
             <a class="btn btn--big" href="https://github.com/absxl/DAWcord/blob/main/CHANGELOG.md">What's new</a>
           </div>
           <ul class="fine notes">
@@ -354,46 +375,60 @@
       </section>
 
       <section class="section section--alt" id="faq">
-        <div class="wrap wrap--narrow">
-          <div class="section__head">
+        <div class="wrap wrap--narrow" data-reveal-group>
+          <div class="section__head" data-reveal>
             <p class="eyebrow">Questions</p>
             <h2>Frequently asked</h2>
           </div>
-          <details>
+          <details data-reveal>
             <summary>Does it send anything anywhere?</summary>
+            <div class="faq__a"><div>
             <p>Only two things: the card, to the Discord app on your own computer, and a request to GitHub to look for updates, which you can switch off. There are no accounts, no analytics and no trackers. The <a href="https://github.com/absxl/DAWcord/blob/main/docs/PRIVACY_POLICY.md">privacy policy</a> lists every file the app writes.</p>
+          </div></div>
           </details>
-          <details>
+          <details data-reveal>
             <summary>Which DAWs does it work with?</summary>
+            <div class="faq__a"><div>
             <p>FL Studio, Ableton Live and Pro Tools today. DAWcord reads the project from the DAW's window title, so a DAW update that changes the title can break detection for that DAW until the next DAWcord release. The About page has a report you can paste into an issue.</p>
+          </div></div>
           </details>
-          <details>
+          <details data-reveal>
             <summary>Do I need my own Discord application?</summary>
+            <div class="faq__a"><div>
             <p>No. DAWcord ships ready to use. If you want your own name and artwork on the card, create an application on the Discord Developer Portal and enter its client ID in Settings.</p>
+          </div></div>
           </details>
-          <details>
+          <details data-reveal>
             <summary>Why does Windows warn when I run it?</summary>
+            <div class="faq__a"><div>
             <p>The program is not code-signed with an Authenticode certificate, so SmartScreen cannot vouch for it yet. Choose <b>More info</b> and <b>Run anyway</b>. Updates inside the app are signed separately, and checked before anything is installed.</p>
+          </div></div>
           </details>
-          <details>
+          <details data-reveal>
             <summary>How do updates work?</summary>
+            <div class="faq__a"><div>
             <p>DAWcord asks GitHub for a new release at launch and every four hours, on the Stable or the Beta channel. You see the release notes before anything is downloaded. The package is verified against a key built into the app. If an update does not work out, the app says so and offers to try again, and you can go back to an earlier version.</p>
+          </div></div>
           </details>
-          <details>
+          <details data-reveal>
             <summary>Is there a version for Mac or Linux?</summary>
+            <div class="faq__a"><div>
             <p>No. DAWcord is a Windows program, and depends on Windows' own audio metering for Auto mode.</p>
+          </div></div>
           </details>
-          <details>
+          <details data-reveal>
             <summary>What does it cost?</summary>
+            <div class="faq__a"><div>
             <p>Nothing. It is free and open source under the MIT licence. If it is useful to you, you can <a href="https://ko-fi.com/absxl">support the author on Ko-fi</a>.</p>
+          </div></div>
           </details>
         </div>
       </section>
     </main>
 
     <footer class="foot">
-      <div class="wrap foot__grid">
-        <div class="foot__brand">
+      <div class="wrap foot__grid" data-reveal-group>
+        <div class="foot__brand" data-reveal>
           <img src="img/dawcord-mark.svg" alt="" width="28" height="32" />
           <span class="word"><b>DAW</b><span>cord</span></span>
           <p>Your studio, on your profile. Free, open source, and everything stays on your computer.</p>
@@ -401,20 +436,20 @@
             <img src="img/icons/coffee.svg" alt="" width="18" height="18" />Support on Ko-fi
           </a>
         </div>
-        <nav class="foot__column" aria-label="Project">
+        <nav class="foot__column" data-reveal aria-label="Project">
           <h3>Project</h3>
           <a href="https://github.com/absxl/DAWcord">Source on GitHub</a>
           <a href="https://github.com/absxl/DAWcord/releases/latest">Releases</a>
           <a href="https://github.com/absxl/DAWcord/blob/main/CHANGELOG.md">Changelog</a>
           <a href="https://github.com/absxl/DAWcord/blob/main/docs/ARCHITECTURE.md">How it is made</a>
         </nav>
-        <nav class="foot__column" aria-label="Community">
+        <nav class="foot__column" data-reveal aria-label="Community">
           <h3>Community</h3>
           <a href="https://discord.gg/jeM65U49Rt">Discord server</a>
           <a href="https://github.com/absxl/DAWcord/issues">Report a problem</a>
           <a href="https://ko-fi.com/absxl">Ko-fi</a>
         </nav>
-        <nav class="foot__column" aria-label="Legal">
+        <nav class="foot__column" data-reveal aria-label="Legal">
           <h3>Legal</h3>
           <a href="https://github.com/absxl/DAWcord/blob/main/docs/PRIVACY_POLICY.md">Privacy policy</a>
           <a href="https://github.com/absxl/DAWcord/blob/main/docs/TERMS_OF_SERVICE.md">Terms of service</a>
@@ -430,6 +465,7 @@
       </div>
     </footer>
 
+    <script src="vendor/lenis.min.js" defer></script>
     <script src="site.js" defer></script>
   </body>
 </html>

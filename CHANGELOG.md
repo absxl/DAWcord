@@ -38,7 +38,7 @@ DAWcord is the successor of FL Discord RPC, rewritten as a native Windows applic
 - Shortcuts inside the window: `Esc` hides it, `Ctrl+,` opens Settings, `Ctrl+1` to `5` switch
   pages.
 - Support on Ko-fi, in the sidebar, the tray menu and the About page.
-- A website at dawcord.carletti.work.
+- A website at dawcord.carletti.work, served by Cloudflare Workers.
 - English and Italian interface.
 - A portable build next to the installer.
 - One instance, however many times the app is started.

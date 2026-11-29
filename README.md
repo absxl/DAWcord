@@ -107,7 +107,7 @@ cargo test --manifest-path src-tauri/Cargo.toml   # the core
 npm test                                          # the interface
 ```
 
-The website in [`site/`](site) is served by Cloudflare. `npm run site` gathers the fonts and pictures into it after a change.
+The website in [`site/`](site) is served by a Cloudflare Worker. `npm run site` gathers the fonts, the scroll library and the pictures into it after a change.
 
 ## How it is made
 

@@ -2,7 +2,6 @@
 // delivers what is in site/ (plus the _headers file next to it).
 // Deploy with `npm run deploy:site`, after `npx wrangler login` once.
 {
-  "$schema": "node_modules/wrangler/config-schema.json",
   "name": "dawcord-site",
   "compatibility_date": "2026-01-05",
   "assets": {

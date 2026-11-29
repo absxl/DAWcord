@@ -1273,6 +1273,6 @@ details p {
   overflow: hidden;
 }
 
-details[open]:not(.closing) .faq__a {
+details[open]:not(.closing):not(.opening) .faq__a {
   grid-template-rows: 1fr;
 }
