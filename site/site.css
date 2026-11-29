@@ -67,14 +67,39 @@
   initial-value: #bb90ff;
 }
 
+/* The app's tokens are drawn for a window you sit close to. A page is read from further away,
+   so its type goes up a step here, and the space scale is carried past --space-6, where the app
+   stops, to the room a page needs. The colours and the motion stay the app's. */
+:root {
+  --text-caption: 13px;
+  --text-body: 17px;
+  --text-lead: 22px;
+  --text-display: clamp(2.5rem, 2rem + 2.5vw, 3rem);
+
+  --space-7: 48px;
+  --space-8: 64px;
+  --space-9: 96px;
+
+  /* Room above and below a section. */
+  --section-room: clamp(56px, 4px + 8.5vw, 112px);
+}
+
 html {
   scroll-behavior: smooth;
-  scroll-padding-top: 84px;
+  scroll-padding-top: 88px;
+  /* No scrollbar: the page still glides under the wheel, the touchpad and the keyboard, and
+     the line under the header says how far down you are. The rule after this one is for
+     browsers that predate scrollbar-width. */
+  scrollbar-width: none;
   transition:
     background-color var(--dur-state) var(--ease),
     --accent 450ms var(--ease),
     --accent-2 450ms var(--ease),
     --accent-text 450ms var(--ease);
+}
+
+html::-webkit-scrollbar {
+  display: none;
 }
 
 /* What Lenis asks of the page it glides. */
@@ -143,20 +168,20 @@ h3 {
 }
 
 h1 {
-  margin: var(--space-3) 0 var(--space-4);
-  font-size: clamp(2.4rem, 5.2vw, 4rem);
+  margin: var(--space-4) 0 var(--space-5);
+  font-size: clamp(2.5rem, 1.25rem + 4.5vw, 4.5rem);
   font-weight: var(--weight-strong);
   letter-spacing: -0.03em;
 }
 
 h2 {
-  margin: var(--space-2) 0 var(--space-3);
-  font-size: clamp(1.6rem, 3vw, 2.1rem);
+  margin: var(--space-3) 0 var(--space-4);
+  font-size: clamp(1.75rem, 1.3rem + 2vw, 2.75rem);
   font-weight: var(--weight-strong);
 }
 
 h3 {
-  font-size: var(--text-lead);
+  font-size: var(--text-title);
   font-weight: var(--weight-strong);
 }
 
@@ -192,12 +217,12 @@ kbd {
 }
 
 .wrap {
-  width: min(1120px, calc(100% - 2 * var(--space-5)));
+  width: min(1200px, calc(100% - 2 * var(--space-5)));
   margin: 0 auto;
 }
 
 .wrap--narrow {
-  width: min(760px, calc(100% - 2 * var(--space-5)));
+  width: min(800px, calc(100% - 2 * var(--space-5)));
 }
 
 .skip {
@@ -247,7 +272,7 @@ kbd {
 }
 
 .fine {
-  font-size: var(--text-caption);
+  font-size: 14px;
   line-height: 1.6;
   color: var(--fg-3);
 }
@@ -259,13 +284,14 @@ kbd {
   align-items: center;
   justify-content: center;
   gap: var(--space-2);
-  min-height: 36px;
+  min-height: 40px;
   padding: 0 var(--space-4);
   border: 1px solid var(--line-strong);
   border-radius: var(--radius-sm);
   background: var(--bg-3);
   box-shadow: var(--inset-top);
   color: var(--fg-1);
+  font-size: 16px;
   font-weight: var(--weight-ui);
   text-decoration: none;
   white-space: nowrap;
@@ -280,9 +306,9 @@ kbd {
 }
 
 .btn--big {
-  min-height: 46px;
+  min-height: 52px;
   padding: 0 var(--space-5);
-  font-size: var(--text-lead);
+  font-size: 18px;
 }
 
 .btn--primary {
@@ -308,7 +334,7 @@ kbd {
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
-  min-height: 32px;
+  min-height: 36px;
   font-weight: var(--weight-ui);
 }
 
@@ -327,7 +353,7 @@ kbd {
   display: flex;
   align-items: center;
   gap: var(--space-5);
-  min-height: 60px;
+  min-height: 64px;
 }
 
 .nav__brand {
@@ -339,8 +365,8 @@ kbd {
 }
 
 .nav__brand img {
-  width: 22px;
-  height: 25px;
+  width: 24px;
+  height: 27px;
   transition: filter var(--dur-state) var(--ease);
 }
 
@@ -354,6 +380,7 @@ kbd {
   padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-sm);
   color: var(--fg-2);
+  font-size: 16px;
   font-weight: var(--weight-ui);
   text-decoration: none;
   transition:
@@ -392,7 +419,11 @@ kbd {
 
 .hero {
   position: relative;
+  /* Hidden, then clipped. A box with overflow hidden can still be scrolled by the browser when
+     it brings something inside into view, and both the glow and the waveform reach past this
+     one, so the whole hero could slide. Clip cannot be scrolled. */
   overflow: hidden;
+  overflow: clip;
   border-bottom: 1px solid var(--line);
 }
 
@@ -412,41 +443,46 @@ kbd {
 .hero__grid {
   position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   align-items: center;
-  gap: var(--space-6);
-  padding: var(--space-6) 0 var(--space-7);
+  gap: var(--space-8);
+  padding: var(--space-8) 0;
 }
 
 .hero__actions {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-3);
-  margin: var(--space-5) 0 var(--space-3);
+  margin: var(--space-6) 0 var(--space-4);
 }
 
 .hero__visual {
   min-width: 0;
 }
 
+/* The pill is placed against this box, so this box has to be the one that positions it. Left
+   to the nearest positioned ancestor further up, it changed ancestors the moment the hero's
+   entrance animation ended, and jumped to the corner of the hero. */
 .switch {
+  position: relative;
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-2);
-  margin-bottom: var(--space-3);
+  margin-bottom: var(--space-4);
 }
 
 .switch__chip {
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
-  min-height: 34px;
-  padding: 0 var(--space-3) 0 var(--space-2);
+  min-height: 38px;
+  padding: 0 14px 0 var(--space-3);
   border: 1px solid var(--line-strong);
   border-radius: var(--radius-pill);
   background: var(--bg-2);
   color: var(--fg-2);
   font: inherit;
+  font-size: 15px;
   font-weight: var(--weight-ui);
   cursor: pointer;
   transition:
@@ -456,8 +492,8 @@ kbd {
 }
 
 .switch__chip img {
-  width: 18px;
-  height: 18px;
+  width: 20px;
+  height: 20px;
 }
 
 .switch__chip:hover {
@@ -524,7 +560,7 @@ kbd {
 }
 
 .switch__note {
-  margin-top: var(--space-3);
+  margin-top: var(--space-4);
   text-align: center;
 }
 
@@ -537,32 +573,35 @@ kbd {
 .band__grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: var(--space-4);
-  padding: var(--space-5) 0;
+  gap: var(--space-6);
+  padding: var(--space-8) 0;
 }
 
 .band__item {
   display: grid;
-  gap: 2px;
+  gap: var(--space-2);
 }
 
 .band__item strong {
-  font-size: var(--text-title);
+  font-size: var(--text-display);
   font-weight: var(--weight-strong);
+  line-height: 1.1;
   letter-spacing: var(--track-display);
   color: var(--accent-text);
   font-variant-numeric: tabular-nums;
 }
 
-.band__item span {
-  font-size: var(--text-caption);
-  color: var(--fg-3);
+/* Only the label under the figure. The counted digits are spans inside the strong, and as a
+   descendant selector this used to shrink them to captions. */
+.band__item > span {
+  font-size: var(--text-body);
+  color: var(--fg-2);
 }
 
 /* ---- Sections --------------------------------------------------------------------------------- */
 
 .section {
-  padding: var(--space-7) 0;
+  padding: var(--section-room) 0;
 }
 
 .section--alt {
@@ -572,21 +611,21 @@ kbd {
 }
 
 .section__head {
-  max-width: 62ch;
-  margin-bottom: var(--space-6);
+  max-width: 720px;
+  margin-bottom: var(--space-7);
 }
 
 .split {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   align-items: center;
-  gap: var(--space-7);
+  gap: var(--space-8);
 }
 
 .points {
   display: grid;
-  gap: var(--space-2);
-  margin: var(--space-4) 0 var(--space-5);
+  gap: var(--space-3);
+  margin: var(--space-5) 0 var(--space-6);
   padding: 0;
   list-style: none;
   color: var(--fg-2);
@@ -601,7 +640,7 @@ kbd {
   content: "";
   position: absolute;
   left: 2px;
-  top: 0.62em;
+  top: 0.5em;
   width: 8px;
   height: 8px;
   border-radius: 50%;
@@ -610,10 +649,11 @@ kbd {
 
 /* ---- The Discord card, rebuilt --------------------------------------------------------------- */
 
+/* Discord's card at one and a sixth its size, so it holds its own next to the page's type. */
 .demo {
-  width: min(420px, 100%);
+  width: min(480px, 100%);
   margin: 0 auto;
-  padding: var(--space-3) var(--space-4) var(--space-5);
+  padding: var(--space-4) var(--space-5) var(--space-6);
   border-radius: var(--radius-md);
   background: var(--dc-popout);
   font-family:
@@ -623,7 +663,7 @@ kbd {
     Helvetica,
     Arial,
     sans-serif;
-  font-size: 14px;
+  font-size: 16px;
   letter-spacing: 0;
   box-shadow: var(--shadow);
 }
@@ -631,45 +671,45 @@ kbd {
 .demo__head {
   display: flex;
   align-items: center;
-  gap: 10px;
-  margin-bottom: var(--space-3);
+  gap: 12px;
+  margin-bottom: var(--space-4);
 }
 
 .demo__avatar {
-  width: 36px;
-  height: 36px;
+  width: 42px;
+  height: 42px;
   border-radius: 50%;
   background: radial-gradient(circle at 35% 30%, var(--accent-2), var(--accent));
 }
 
 .demo__user {
-  font-size: 16px;
+  font-size: 18px;
   font-weight: 600;
   color: var(--dc-text);
 }
 
 .demo__when {
-  font-size: 11px;
+  font-size: 13px;
   color: var(--dc-muted);
 }
 
 .demo__popout {
-  margin-left: 46px;
+  margin-left: 54px;
   border: 1px solid var(--dc-line);
   border-radius: 8px;
   background: var(--dc-card);
 }
 
 .demo__section {
-  padding: 8px 12px 0;
-  font-size: 12px;
+  padding: 9px 14px 0;
+  font-size: 13px;
   font-weight: 600;
   color: var(--dc-muted);
 }
 
 .demo__card {
   position: relative;
-  margin: 8px;
+  margin: 9px;
   overflow: hidden;
   border: 1px solid var(--dc-line);
   border-radius: 8px;
@@ -684,46 +724,46 @@ kbd {
 
 .demo__body {
   display: flex;
-  gap: 12px;
-  padding: 10px;
+  gap: 14px;
+  padding: 12px;
 }
 
 .demo__body img {
-  width: 80px;
-  height: 80px;
+  width: 96px;
+  height: 96px;
   border-radius: 8px;
 }
 
 .demo__game {
   margin-top: -2px;
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 600;
   color: var(--dc-muted);
 }
 
 .demo__details {
-  font-size: 16px;
+  font-size: 18px;
   font-weight: 600;
   color: var(--dc-text);
 }
 
 .demo__state {
-  font-size: 13px;
+  font-size: 15px;
   color: var(--dc-text);
 }
 
 .demo__elapsed {
   display: flex;
   align-items: center;
-  gap: 6px;
-  margin-top: 6px;
-  font-size: 11px;
+  gap: 7px;
+  margin-top: 7px;
+  font-size: 13px;
   color: var(--dc-muted);
 }
 
 .demo__elapsed i {
-  width: 12px;
-  height: 12px;
+  width: 14px;
+  height: 14px;
   border-radius: 50%;
   background: var(--dc-playing);
 }
@@ -733,21 +773,21 @@ kbd {
 .features {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--space-4);
+  gap: var(--space-5);
 }
 
 .feature {
-  padding: var(--space-5);
+  padding: var(--space-6);
   border: 1px solid var(--line-strong);
   border-radius: var(--radius-md);
   background: var(--surface);
 }
 
 .feature img {
-  margin-bottom: var(--space-3);
-  padding: 10px;
-  width: 44px;
-  height: 44px;
+  margin-bottom: var(--space-4);
+  padding: 11px;
+  width: 48px;
+  height: 48px;
   border-radius: var(--radius-sm);
   background: var(--accent-wash);
 }
@@ -763,8 +803,8 @@ kbd {
 .themes {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-4);
-  margin-top: var(--space-6);
+  gap: var(--space-5);
+  margin-top: var(--space-7);
 }
 
 .themes__item {
@@ -789,15 +829,15 @@ kbd {
 .daws {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--space-4);
+  gap: var(--space-5);
 }
 
 .daw {
   position: relative;
   display: grid;
   justify-items: start;
-  gap: var(--space-2);
-  padding: var(--space-6) var(--space-5) var(--space-5);
+  gap: var(--space-3);
+  padding: var(--space-7) var(--space-6) var(--space-6);
   overflow: hidden;
   border: 1px solid var(--line-strong);
   border-radius: var(--radius-md);
@@ -836,20 +876,20 @@ kbd {
 }
 
 .daw img {
-  width: 72px;
-  height: 72px;
+  width: 80px;
+  height: 80px;
   margin-bottom: var(--space-2);
 }
 
 .daw p {
-  font-size: var(--text-caption);
-  color: var(--fg-3);
+  font-size: var(--text-body);
+  color: var(--fg-2);
 }
 
 /* ---- Statistics ------------------------------------------------------------------------------- */
 
 .split--wide {
-  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
   align-items: start;
 }
 
@@ -865,12 +905,12 @@ kbd {
 }
 
 .share {
-  margin-top: var(--space-7);
+  margin-top: var(--space-8);
 }
 
 .share__card {
   margin: 0 auto;
-  max-width: 720px;
+  max-width: 800px;
 }
 
 .share__card img {
@@ -879,9 +919,9 @@ kbd {
 }
 
 .share__card figcaption {
-  margin-top: var(--space-3);
+  margin-top: var(--space-4);
   text-align: center;
-  font-size: var(--text-caption);
+  font-size: 15px;
   color: var(--fg-3);
 }
 
@@ -890,21 +930,21 @@ kbd {
 .downloads {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-4);
+  gap: var(--space-5);
 }
 
 .download {
   display: grid;
-  gap: var(--space-2);
-  padding: var(--space-5);
+  gap: var(--space-3);
+  padding: var(--space-6);
   border: 1px solid var(--line-strong);
   border-radius: var(--radius-md);
   background: var(--surface);
 }
 
 .download img {
-  width: 28px;
-  height: 28px;
+  width: 32px;
+  height: 32px;
   margin-bottom: var(--space-1);
 }
 
@@ -913,14 +953,14 @@ kbd {
 }
 
 .download__file code {
-  font-size: var(--text-caption);
+  font-size: 14px;
 }
 
 .downloads__actions {
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-3);
-  margin: var(--space-5) 0 var(--space-4);
+  margin: var(--space-6) 0 var(--space-5);
 }
 
 .notes {
@@ -958,7 +998,8 @@ summary {
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
-  padding: var(--space-4) 0;
+  padding: var(--space-5) 0;
+  font-size: 18px;
   font-weight: var(--weight-ui);
   cursor: pointer;
   list-style: none;
@@ -970,7 +1011,7 @@ summary::-webkit-details-marker {
 
 summary::after {
   content: "+";
-  font-size: var(--text-title);
+  font-size: 28px;
   line-height: 1;
   color: var(--accent-text);
 }
@@ -980,7 +1021,7 @@ details[open] summary::after {
 }
 
 details p {
-  padding: 0 0 var(--space-4);
+  padding: 0 0 var(--space-5);
   max-width: 64ch;
   color: var(--fg-2);
 }
@@ -988,29 +1029,29 @@ details p {
 /* ---- Footer ----------------------------------------------------------------------------------- */
 
 .foot {
-  padding: var(--space-7) 0 var(--space-5);
+  padding: var(--space-9) 0 var(--space-7);
   border-top: 1px solid var(--line);
 }
 
 .foot__grid {
   display: grid;
   grid-template-columns: minmax(0, 2fr) repeat(3, minmax(0, 1fr));
-  gap: var(--space-6);
+  gap: var(--space-7);
 }
 
 .foot__brand {
   display: grid;
   justify-items: start;
-  gap: var(--space-2);
+  gap: var(--space-3);
 }
 
 .foot__brand img {
-  width: 28px;
-  height: 32px;
+  width: 32px;
+  height: 36px;
 }
 
 .foot__brand p {
-  max-width: 32ch;
+  max-width: 34ch;
   color: var(--fg-2);
 }
 
@@ -1020,7 +1061,7 @@ details p {
 
 .foot__column {
   display: grid;
-  gap: var(--space-1);
+  gap: var(--space-2);
   align-content: start;
 }
 
@@ -1047,10 +1088,11 @@ details p {
   flex-wrap: wrap;
   justify-content: space-between;
   gap: var(--space-3);
-  margin-top: var(--space-6);
-  padding-top: var(--space-4);
+  margin-top: var(--space-8);
+  padding-top: var(--space-5);
   border-top: 1px solid var(--line);
   color: var(--fg-3);
+  font-size: 14px;
 }
 
 /* ---- Narrow screens --------------------------------------------------------------------------- */
@@ -1066,6 +1108,10 @@ details p {
     grid-template-columns: minmax(0, 1fr);
   }
 
+  .hero__grid {
+    gap: var(--space-7);
+  }
+
   .features,
   .daws {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1077,12 +1123,22 @@ details p {
 
   .foot__grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-6) var(--space-5);
   }
 }
 
 @media (max-width: 620px) {
   .nav__actions .btn--ghost {
     display: none;
+  }
+
+  .hero__grid {
+    padding: var(--space-7) 0;
+  }
+
+  /* The card has the whole width here, so the reply no longer steps in under the avatar. */
+  .demo__popout {
+    margin-left: 0;
   }
 
   .features,
@@ -1099,14 +1155,32 @@ details p {
   }
 }
 
+/* The narrowest phones: a button's label and the card's artwork are trimmed to fit. */
+@media (max-width: 380px) {
+  .btn--big {
+    padding: 0 var(--space-4);
+    font-size: 16px;
+  }
+
+  .demo__body img {
+    width: 72px;
+    height: 72px;
+  }
+}
+
 
 /* ---- Motion ------------------------------------------------------------------------------------- */
 
-/* The waveform canvas breathes behind the hero, a little taller than the hero itself so its
-   slow drift never shows an edge. */
+/* The waveform canvas breathes behind the whole width of the hero, a little taller than the
+   hero itself so its slow drift never shows an edge. A canvas keeps whatever size its bitmap
+   has: it only fills this box because the width and height are spelled out here. */
 .hero__wave {
   position: absolute;
-  inset: -48px 0;
+  top: -48px;
+  left: 0;
+  display: block;
+  width: 100%;
+  height: calc(100% + 96px);
   pointer-events: none;
 }
 
@@ -1180,6 +1254,7 @@ details p {
 /* The ticker: the eight statuses and the three DAWs, passing between the hero and the facts. */
 .ticker {
   overflow: hidden;
+  overflow: clip;
   border-block: 1px solid var(--line);
   background: var(--bg-1);
 }
@@ -1201,7 +1276,7 @@ details p {
   display: inline-flex;
   align-items: center;
   gap: var(--space-5);
-  font-size: var(--text-caption);
+  font-size: 14px;
   font-weight: var(--weight-strong);
   letter-spacing: var(--track-caps);
   text-transform: uppercase;

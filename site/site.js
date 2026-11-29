@@ -28,18 +28,27 @@ const wave = (() => {
   const bar = 5;
   let width = 0;
   let height = 0;
+  let scale = 0;
   let accent = "#8834f5";
   let accent2 = "#a1affd";
   let raf = 0;
   let mouse = -1;
 
+  // The bitmap is sized from the box site.css gives the canvas, never the other way round.
+  // Returns whether anything changed.
   function resize() {
-    const scale = Math.min(2, window.devicePixelRatio || 1);
-    width = canvas.clientWidth;
-    height = canvas.clientHeight;
+    const w = canvas.clientWidth;
+    const h = canvas.clientHeight;
+    // 1.5x is as sharp as a soft background needs, and keeps the bitmap small on a 4K screen.
+    const s = Math.min(1.5, window.devicePixelRatio || 1);
+    if (w === width && h === height && s === scale) return false;
+    width = w;
+    height = h;
+    scale = s;
     canvas.width = Math.round(width * scale);
     canvas.height = Math.round(height * scale);
     ctx.setTransform(scale, 0, 0, scale, 0, 0);
+    return true;
   }
 
   function readColours() {
@@ -107,10 +116,15 @@ const wave = (() => {
       mouse = -1;
     });
   }
-  window.addEventListener("resize", () => {
-    resize();
-    draw(performance.now());
-  });
+  // Redrawn whenever the box changes: a resized window, or the hero growing as its fonts arrive.
+  const resized = () => {
+    if (resize()) draw(REDUCED ? 4.2 : performance.now());
+  };
+  if ("ResizeObserver" in window) {
+    new ResizeObserver(resized).observe(canvas);
+  } else {
+    window.addEventListener("resize", resized);
+  }
 
   return {
     // Called when the DAW switcher changes the accent.
@@ -175,8 +189,9 @@ for (const link of document.querySelectorAll('a[href^="#"], a[href="/"], a[href=
   if (href.length > 1 && !target) continue;
   link.addEventListener("click", (event) => {
     event.preventDefault();
-    // A number, not the element: the glide goes to an exact place, clear of the header.
-    const to = target ? target.getBoundingClientRect().top + window.scrollY - 84 : 0;
+    // A number, not the element: the glide goes to an exact place, clear of the header
+    // (its 64 px, the same as scroll-padding-top in site.css, plus a little air).
+    const to = target ? target.getBoundingClientRect().top + window.scrollY - 88 : 0;
     if (lenis) lenis.scrollTo(to, { duration: 1.1 });
     else if (target) target.scrollIntoView();
     else window.scrollTo(0, 0);
