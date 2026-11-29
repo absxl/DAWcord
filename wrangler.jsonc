@@ -1,0 +1,13 @@
+// The website, served as static assets by a Cloudflare Worker. No script: the Worker only
+// delivers what is in site/ (plus the _headers file next to it).
+// Deploy with `npm run deploy:site`, after `npx wrangler login` once.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "dawcord-site",
+  "compatibility_date": "2026-01-05",
+  "assets": {
+    "directory": "./site",
+    // One page, one address: anything unknown is the page itself, not a 404.
+    "not_found_handling": "single-page-application"
+  }
+}

@@ -1,0 +1,1512 @@
+/* Components: rack panels, LEDs, step pads, switches, fields, the knob, the meter, the Discord card. */
+
+/* ---- Text helpers ------------------------------------------------------------------------ */
+
+.text-muted {
+  color: var(--fg-2);
+}
+
+.text-faint {
+  color: var(--fg-3);
+}
+
+.text-accent {
+  color: var(--accent-text);
+}
+
+.text-live {
+  color: var(--live-text);
+}
+
+.text-idle {
+  color: var(--idle-text);
+}
+
+.text-danger {
+  color: var(--danger-text);
+}
+
+.caps {
+  font-size: var(--text-caption);
+  font-weight: var(--weight-strong);
+  letter-spacing: var(--track-caps);
+  text-transform: uppercase;
+  color: var(--fg-3);
+}
+
+/* ---- Rack: a panel with a caption strip, like a window in a DAW --------------------------- */
+
+.rack {
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  box-shadow: var(--inset-top);
+  overflow: hidden;
+}
+
+.rack__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: 34px;
+  padding: 0 var(--space-4);
+  background: var(--well);
+  border-bottom: 1px solid var(--line);
+}
+
+.rack__title {
+  font-size: var(--text-caption);
+  font-weight: var(--weight-strong);
+  letter-spacing: var(--track-caps);
+  text-transform: uppercase;
+  color: var(--fg-2);
+}
+
+.rack__tools {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  color: var(--fg-3);
+  font-size: var(--text-caption);
+  letter-spacing: 0.02em;
+}
+
+.rack__body {
+  padding: var(--space-4);
+}
+
+.rack__body + .rack__body {
+  border-top: 1px solid var(--line);
+}
+
+/* ---- LED ------------------------------------------------------------------------------------ */
+
+.led {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--bg-4);
+  box-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.35);
+  transition:
+    background-color var(--dur-state) var(--ease),
+    box-shadow var(--dur-state) var(--ease);
+}
+
+.led[data-on] {
+  background: var(--led);
+  box-shadow:
+    0 0 0 1.5px color-mix(in oklab, var(--led) 45%, var(--fg-1)),
+    0 0 6px color-mix(in oklab, var(--led) 55%, transparent);
+}
+
+.led--live {
+  --led: var(--live);
+}
+
+.led--idle {
+  --led: var(--idle);
+}
+
+.led--accent {
+  --led: var(--accent);
+}
+
+.led--warn {
+  --led: var(--warn);
+}
+
+.led--danger {
+  --led: var(--danger);
+}
+
+/* ---- Step pads: the status grid ------------------------------------------------------------ */
+
+.pads {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.pad {
+  position: relative;
+  display: grid;
+  align-content: space-between;
+  min-height: 58px;
+  padding: var(--space-3);
+  overflow: hidden;
+  background: var(--bg-3);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--inset-top), 0 1px 0 rgba(0, 0, 0, 0.22);
+  color: var(--fg-1);
+  font-weight: var(--weight-ui);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color var(--dur-state) var(--ease),
+    color var(--dur-state) var(--ease),
+    border-color var(--dur-state) var(--ease);
+}
+
+.pad:hover {
+  background: var(--bg-4);
+}
+
+.pad:active {
+  transform: translateY(1px);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+
+.pad .led {
+  position: absolute;
+  top: var(--space-2);
+  right: var(--space-2);
+}
+
+.pad__label {
+  align-self: end;
+  padding-top: var(--space-3);
+  padding-right: var(--space-3);
+  overflow-wrap: break-word;
+}
+
+.pad:has(input:checked) {
+  background: var(--accent);
+  border-color: color-mix(in oklab, var(--accent) 65%, black);
+  color: var(--on-accent);
+}
+
+.pad:has(input:checked) .led {
+  background: var(--on-accent);
+  box-shadow: none;
+}
+
+.pad:has(input:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.pad--add {
+  grid-auto-flow: column;
+  align-content: center;
+  justify-content: start;
+  align-items: center;
+  gap: var(--space-2);
+  background: transparent;
+  border-style: dashed;
+  box-shadow: none;
+  color: var(--fg-2);
+}
+
+.pad--add:hover {
+  background: var(--bg-3);
+  color: var(--fg-1);
+}
+
+.pad--add .pad__label {
+  padding: 0;
+  min-width: 0;
+}
+
+@media (max-width: 980px) {
+  .pads {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 620px) {
+  .pads {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.pad__item {
+  position: relative;
+  display: grid;
+  min-width: 0;
+}
+
+.pad__remove {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--fg-2);
+  cursor: pointer;
+  opacity: 0;
+  transition:
+    opacity var(--dur-state) var(--ease),
+    background-color var(--dur-press) var(--ease);
+}
+
+.pad:hover .pad__remove,
+.pad__remove:focus-visible {
+  opacity: 1;
+}
+
+.pad__remove:hover {
+  background: color-mix(in oklab, currentColor 14%, transparent);
+}
+
+/* ---- Segmented control: native radios under styled labels ---------------------------------- */
+
+.seg {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  min-width: 0;
+  margin: 0;
+  padding: 2px;
+  background: var(--well);
+  border-radius: var(--radius-sm);
+  box-shadow:
+    var(--inset-well),
+    inset 0 0 0 1px var(--line);
+}
+
+.seg__option {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 32px;
+  padding: 0 var(--space-3);
+  border-radius: 4px;
+  color: var(--fg-2);
+  font-weight: var(--weight-ui);
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color var(--dur-state) var(--ease),
+    color var(--dur-state) var(--ease);
+}
+
+.seg__option:hover {
+  color: var(--fg-1);
+}
+
+.seg__option:has(input:checked) {
+  background: var(--bg-3);
+  color: var(--fg-1);
+  box-shadow: var(--inset-top);
+}
+
+.seg__option:has(input:disabled) {
+  color: var(--fg-3);
+  cursor: not-allowed;
+}
+
+.seg__option:has(input:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+/* ---- Switch: a native checkbox drawn as a rocker; toggle row: the master Activity button ------------------------------------------------------------------ */
+
+.switch {
+  appearance: none;
+  position: relative;
+  flex: none;
+  width: 44px;
+  height: 24px;
+  margin: 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--bg-1);
+  box-shadow:
+    var(--inset-well),
+    inset 0 0 0 1px var(--line-strong);
+  cursor: pointer;
+  transition: background-color var(--dur-state) var(--ease);
+}
+
+.switch::after {
+  content: "";
+  width: 18px;
+  height: 18px;
+  margin-left: 3px;
+  border-radius: 50%;
+  background: var(--knob-cap);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+  transition: transform var(--dur-state) var(--ease);
+}
+
+.switch:checked {
+  background: color-mix(in oklab, var(--live) 40%, var(--bg-3));
+}
+
+.switch:checked::after {
+  transform: translateX(20px);
+}
+
+.toggle-row {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 40px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--bg-3);
+  box-shadow: var(--inset-top);
+  color: var(--fg-2);
+  font-weight: var(--weight-ui);
+  cursor: pointer;
+  transition:
+    background-color var(--dur-state) var(--ease),
+    color var(--dur-state) var(--ease);
+}
+
+.toggle-row .icon {
+  color: var(--fg-3);
+}
+
+.toggle-row[aria-pressed="true"] {
+  color: var(--fg-1);
+}
+
+.toggle-row[aria-pressed="true"] .icon {
+  color: var(--fg-1);
+}
+
+.toggle-row:hover {
+  background: var(--bg-4);
+}
+
+/* ---- Buttons --------------------------------------------------------------------------------- */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: 36px;
+  padding: 0 var(--space-4);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--bg-3);
+  box-shadow: var(--inset-top);
+  color: var(--fg-1);
+  font-weight: var(--weight-ui);
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color var(--dur-press) var(--ease),
+    color var(--dur-press) var(--ease),
+    border-color var(--dur-press) var(--ease);
+}
+
+.btn:hover {
+  background: var(--bg-4);
+}
+
+.btn:active {
+  transform: translateY(1px);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.3);
+}
+
+.btn--primary {
+  background: var(--accent);
+  border-color: color-mix(in oklab, var(--accent) 65%, black);
+  color: var(--on-accent);
+}
+
+.btn--primary:hover {
+  background: color-mix(in oklab, var(--accent) 88%, white);
+}
+
+.btn--ghost {
+  background: transparent;
+  box-shadow: none;
+}
+
+.btn--ghost:hover {
+  background: var(--bg-3);
+}
+
+.btn--danger {
+  color: var(--danger-text);
+}
+
+.btn--danger:hover {
+  background: color-mix(in oklab, var(--danger) 16%, transparent);
+}
+
+.btn--icon {
+  width: 32px;
+  min-height: 32px;
+  padding: 0;
+}
+
+.btn:disabled {
+  color: var(--fg-3);
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+.btn:disabled:hover {
+  background: var(--bg-3);
+}
+
+.btn--primary:disabled:hover {
+  background: var(--accent);
+}
+
+.link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 24px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--fg-2);
+  font-weight: var(--weight-ui);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+  transition: color var(--dur-press) var(--ease);
+}
+
+.link:hover {
+  color: var(--fg-1);
+}
+
+/* ---- Inputs and fields ------------------------------------------------------------------------ */
+
+.input {
+  width: 100%;
+  min-height: 36px;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--bg-1);
+  box-shadow: var(--inset-well);
+  color: var(--fg-1);
+  font: inherit;
+  transition: border-color var(--dur-press) var(--ease);
+}
+
+.input::placeholder {
+  color: var(--fg-3);
+}
+
+.input:hover {
+  border-color: var(--fg-3);
+}
+
+.input:disabled {
+  color: var(--fg-3);
+}
+
+.input--mono {
+  font-family: var(--font-mono);
+  font-size: var(--text-caption);
+  letter-spacing: 0;
+}
+
+select.input {
+  appearance: none;
+  padding-right: var(--space-6);
+  background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%);
+  background-position:
+    right 14px center,
+    right 10px center;
+  background-size: 4px 4px;
+  background-repeat: no-repeat;
+  cursor: pointer;
+}
+
+.input-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.input-suffix {
+  color: var(--fg-3);
+  font-size: var(--text-caption);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.fields {
+  display: grid;
+}
+
+.field {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  gap: var(--space-4);
+  padding: var(--space-4);
+  align-items: start;
+}
+
+.field + .field {
+  border-top: 1px solid var(--line);
+}
+
+.field__label {
+  display: grid;
+  gap: 2px;
+}
+
+.field__name {
+  font-weight: var(--weight-ui);
+  color: var(--fg-1);
+}
+
+.field__hint {
+  font-size: var(--text-caption);
+  letter-spacing: 0.02em;
+  color: var(--fg-3);
+}
+
+.field__control {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+/* Groups and selects take only the width they need; text inputs fill the row. */
+.field__control > .seg,
+.field__control > .theme-choices {
+  justify-self: start;
+}
+
+.field__control > select.input {
+  width: min(100%, 280px);
+}
+
+.input-row .input {
+  flex: 1 1 auto;
+  width: auto;
+  min-width: 0;
+}
+
+.field--center {
+  align-items: center;
+}
+
+.hotkey-field {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 220px;
+  min-height: 36px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--bg-1);
+  box-shadow: var(--inset-well);
+  color: var(--fg-2);
+  cursor: pointer;
+}
+
+kbd {
+  padding: 2px 6px;
+  border: 1px solid var(--line-strong);
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  background: var(--bg-3);
+  color: var(--fg-1);
+  font-family: var(--font-mono);
+  font-size: var(--text-caption);
+  letter-spacing: 0;
+}
+
+/* ---- Chips: template tokens -------------------------------------------------------------------- */
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  padding: 0 var(--space-2);
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--fg-2);
+  font-family: var(--font-mono);
+  font-size: var(--text-caption);
+  letter-spacing: 0;
+  cursor: pointer;
+  transition:
+    background-color var(--dur-press) var(--ease),
+    color var(--dur-press) var(--ease),
+    border-color var(--dur-press) var(--ease);
+}
+
+.chip:hover {
+  background: var(--bg-3);
+  border-color: var(--fg-3);
+  color: var(--fg-1);
+}
+
+/* ---- Knob: a native range input under a drawn dial ---------------------------------------------- */
+
+.knob {
+  position: relative;
+  width: 64px;
+  height: 64px;
+}
+
+.knob__input {
+  appearance: none;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  border: 0;
+  background: transparent;
+  cursor: ns-resize;
+}
+
+.knob__input::-webkit-slider-runnable-track {
+  height: 100%;
+  background: transparent;
+}
+
+.knob__input::-webkit-slider-thumb {
+  appearance: none;
+  width: 24px;
+  height: 24px;
+  margin-top: -8px;
+  border: 0;
+  background: transparent;
+}
+
+.knob__dial {
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.knob__input:focus-visible ~ .knob__dial {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+  border-radius: 50%;
+}
+
+.knob__track,
+.knob__fill {
+  fill: none;
+  stroke-width: 5;
+  stroke-linecap: round;
+}
+
+.knob__track {
+  stroke: var(--bg-3);
+}
+
+.knob__fill {
+  stroke: var(--fg-2);
+  stroke-dasharray: calc(var(--value, 0) * 75) 100;
+  transition: stroke-dasharray var(--dur-state) var(--ease);
+}
+
+.knob__cap {
+  fill: var(--bg-4);
+  stroke: var(--line-strong);
+}
+
+.knob__sheen {
+  fill: rgba(255, 255, 255, 0.1);
+}
+
+.knob__tick {
+  stroke: var(--accent);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+/* ---- Meter: the DAW's output level ---------------------------------------------------------------- */
+
+.meter {
+  display: flex;
+  align-items: stretch;
+  gap: 2px;
+  height: 18px;
+}
+
+.meter i {
+  flex: 1;
+  min-width: 3px;
+  max-width: 6px;
+  border-radius: 1px;
+  background: var(--bg-3);
+  box-shadow: var(--inset-well);
+}
+
+.meter i[data-lit] {
+  background: var(--seg);
+  box-shadow: none;
+}
+
+.meter i:nth-child(-n + 14) {
+  --seg: var(--live);
+}
+
+.meter i:nth-child(n + 15):nth-child(-n + 19) {
+  --seg: var(--warn);
+}
+
+.meter i:nth-child(n + 20) {
+  --seg: var(--danger);
+}
+
+/* ---- Discord card: a replica of the Rich Presence block -------------------------------------------- */
+
+.dc {
+  width: 100%;
+  padding: 12px;
+  border-radius: 8px;
+  background: var(--dc-popout);
+  color: var(--dc-text);
+  font-family: "gg sans", "Noto Sans", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font-size: 14px;
+  line-height: 1.375;
+  letter-spacing: 0;
+}
+
+.dc__section {
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.333;
+  color: var(--dc-playing);
+}
+
+.dc__game {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  font-weight: 600;
+}
+
+.dc__game img {
+  width: 18px;
+  height: 18px;
+  border-radius: 4px;
+  object-fit: contain;
+  background: var(--dc-card);
+}
+
+.dc__game .icon {
+  width: 16px;
+  height: 16px;
+  margin-left: auto;
+  color: var(--dc-muted);
+  stroke-width: 3;
+}
+
+.dc__card {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr);
+  gap: 10px;
+  margin-top: 8px;
+  padding: 10px;
+  border: 1px solid var(--dc-line);
+  border-radius: 8px;
+  background: var(--dc-card);
+}
+
+.dc__art {
+  width: 72px;
+  height: 72px;
+  border-radius: 6px;
+  object-fit: contain;
+}
+
+.dc__details {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.dc__state {
+  margin-top: 2px;
+}
+
+.dc__time {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.333;
+  color: var(--dc-muted);
+}
+
+.dc__small {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--dc-button);
+  color: var(--dc-button-text);
+}
+
+.dc__small .icon {
+  width: 9px;
+  height: 9px;
+}
+
+.dc__buttons {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.dc__buttons:empty {
+  display: none;
+}
+
+.dc__button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 32px;
+  padding: 0 var(--space-2);
+  border-radius: 4px;
+  background: var(--dc-button);
+  color: var(--dc-button-text);
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dc__empty {
+  display: grid;
+  gap: 2px;
+  margin-top: 8px;
+  padding: var(--space-4);
+  border: 1px dashed var(--dc-line);
+  border-radius: 8px;
+  color: var(--dc-muted);
+  text-align: center;
+}
+
+/* ---- Data: KPIs, tables, bars, heatmap ------------------------------------------------------------ */
+
+.kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+.kpi {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  box-shadow: var(--inset-top);
+}
+
+.kpi__label,
+.kpi__value {
+  display: block;
+}
+
+.kpi__label {
+  font-size: var(--text-caption);
+  font-weight: var(--weight-strong);
+  letter-spacing: var(--track-caps);
+  text-transform: uppercase;
+  color: var(--fg-3);
+}
+
+.kpi__value {
+  white-space: nowrap;
+  font-size: var(--text-display);
+  font-weight: var(--weight-strong);
+  letter-spacing: var(--track-display);
+  line-height: var(--leading-tight);
+  font-variant-numeric: tabular-nums;
+}
+
+/* How the figure changed against the period before. */
+.kpi__delta {
+  overflow: hidden;
+  font-size: var(--text-caption);
+  letter-spacing: 0.02em;
+  color: var(--fg-2);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kpi__delta[data-direction="up"] {
+  color: var(--live-text);
+}
+
+.kpi__delta[data-direction="down"] {
+  color: var(--danger-text);
+}
+
+.table-wrap {
+  overflow-x: auto;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.table th {
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--line-strong);
+  font-size: var(--text-caption);
+  font-weight: var(--weight-strong);
+  letter-spacing: var(--track-caps);
+  text-transform: uppercase;
+  text-align: left;
+  color: var(--fg-3);
+  white-space: nowrap;
+}
+
+.table td {
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--line);
+}
+
+.table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.table .num,
+.table th.num {
+  text-align: right;
+}
+
+/* A header that sorts by its column. */
+.table__sort {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+.table__sort:hover,
+.table__sort--active {
+  color: var(--fg-1);
+}
+
+.table__arrow {
+  display: inline-block;
+  width: 1em;
+  font-size: 13px;
+  text-align: center;
+}
+
+.table td.num {
+  color: var(--fg-2);
+}
+
+.bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 120px;
+}
+
+.bars i {
+  flex: 1;
+  min-height: 2px;
+  border-radius: 2px 2px 0 0;
+  background: var(--accent-2);
+  opacity: 0.85;
+}
+
+.bars i[data-today] {
+  background: var(--accent);
+  opacity: 1;
+}
+
+.axis {
+  display: flex;
+  justify-content: space-between;
+  margin-top: var(--space-2);
+  font-size: var(--text-caption);
+  letter-spacing: 0.02em;
+  color: var(--fg-3);
+}
+
+.heat {
+  display: grid;
+  grid-auto-flow: column;
+  grid-template-rows: repeat(7, 14px);
+  gap: 3px;
+  width: max-content;
+}
+
+.heat i {
+  width: 14px;
+  height: 14px;
+  border-radius: 3px;
+  background: var(--bg-3);
+}
+
+.heat i[data-level="1"] {
+  background: color-mix(in oklab, var(--accent) 30%, var(--bg-3));
+}
+
+.heat i[data-level="2"] {
+  background: color-mix(in oklab, var(--accent) 55%, var(--bg-3));
+}
+
+.heat i[data-level="3"] {
+  background: color-mix(in oklab, var(--accent) 80%, var(--bg-3));
+}
+
+.heat i[data-level="4"] {
+  background: var(--accent);
+}
+
+.heat i[data-today] {
+  outline: 1.5px solid var(--fg-1);
+  outline-offset: 1px;
+}
+
+/* The grid with its labels: every other weekday down the side, each month underneath. */
+.heatmap {
+  display: grid;
+  grid-template-columns: auto max-content;
+  gap: 0 var(--space-2);
+  width: max-content;
+}
+
+.heatmap__days {
+  display: grid;
+  grid-template-rows: repeat(7, 14px);
+  gap: 3px;
+  font-size: 11px;
+  line-height: 14px;
+  text-align: right;
+  color: var(--fg-3);
+}
+
+.heatmap__months {
+  grid-column: 2;
+  display: grid;
+  grid-template-columns: repeat(12, 14px);
+  gap: 3px;
+  margin-top: var(--space-1);
+  font-size: 11px;
+  white-space: nowrap;
+  color: var(--fg-3);
+}
+
+/* The hours of the day, midnight to midnight. */
+.hours__bars {
+  display: grid;
+  grid-template-columns: repeat(24, minmax(0, 1fr));
+  align-items: end;
+  gap: 3px;
+  height: 84px;
+}
+
+.hours__bars i {
+  min-height: 2px;
+  border-radius: 2px 2px 0 0;
+  background: var(--accent-2);
+  opacity: 0.85;
+}
+
+.hours__bars i[data-empty] {
+  background: var(--bg-3);
+  opacity: 1;
+}
+
+.hours__axis {
+  display: flex;
+  justify-content: space-between;
+  margin-top: var(--space-2);
+  font-size: var(--text-caption);
+  color: var(--fg-3);
+}
+
+/* ---- Log, toasts, modal ------------------------------------------------------------------------------ */
+
+.log {
+  max-height: 260px;
+  overflow: auto;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--bg-1);
+  box-shadow: var(--inset-well);
+  font-family: var(--font-mono);
+  font-size: var(--text-caption);
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.log--empty {
+  color: var(--fg-3);
+  font-family: var(--font-body);
+}
+
+.toasts {
+  position: fixed;
+  right: var(--space-5);
+  bottom: var(--space-5);
+  z-index: 20;
+  display: grid;
+  gap: var(--space-2);
+}
+
+.toast {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  max-width: 360px;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  background: var(--bg-2);
+  color: var(--fg-1);
+  box-shadow: var(--shadow);
+  animation: toast-in var(--dur-enter) var(--ease);
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: grid;
+  place-items: center;
+  padding: var(--space-5);
+  background: rgba(0, 0, 0, 0.55);
+  animation: fade-in var(--dur-enter) var(--ease);
+}
+
+.overlay.is-closing {
+  animation: fade-out var(--dur-state) var(--ease) forwards;
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+/* The Discord card settles in when a control changes it. */
+[data-preview].is-enter > .dc {
+  animation: settle-in var(--dur-state) var(--ease);
+}
+
+@keyframes settle-in {
+  from {
+    opacity: 0.4;
+  }
+}
+
+.modal {
+  width: min(560px, 100%);
+  max-height: 100%;
+  overflow: auto;
+  animation: rise-in var(--dur-enter) var(--ease);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.modal__body {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+}
+
+.modal__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border-top: 1px solid var(--line);
+}
+
+.modal--wide {
+  width: min(680px, 100%);
+}
+
+/* Long content scrolls under a fixed caption and footer. */
+.modal--scroll {
+  display: flex;
+  flex-direction: column;
+}
+
+.modal--scroll > .rack {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.modal--scroll .modal__body {
+  min-height: 0;
+  overflow: auto;
+}
+
+/* ---- Updates -------------------------------------------------------------------------------------- */
+
+.updates {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.installing {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.progress {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--bg-1);
+  box-shadow: var(--inset-well);
+  overflow: hidden;
+}
+
+.progress i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+  transition: width var(--dur-state) var(--ease);
+}
+
+/* The size is unknown: a bar sweeps the track instead. */
+.progress i[data-busy] {
+  width: 35%;
+  animation: progress-sweep 1.1s var(--ease) infinite;
+}
+
+@keyframes progress-sweep {
+  from {
+    transform: translateX(-110%);
+  }
+
+  to {
+    transform: translateX(300%);
+  }
+}
+
+.notice {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid color-mix(in oklab, var(--danger) 40%, transparent);
+  border-left: 3px solid var(--danger);
+  border-radius: var(--radius-sm);
+  background: color-mix(in oklab, var(--danger) 8%, transparent);
+  color: var(--fg-1);
+}
+
+.history {
+  display: grid;
+  gap: var(--space-2);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--line);
+}
+
+.history ul {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-caption);
+}
+
+.history li {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-1) 0;
+}
+
+.history__back {
+  display: grid;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+/* Release notes, as markdown. */
+.notes {
+  display: grid;
+  gap: var(--space-3);
+  font-size: var(--text-body);
+  line-height: var(--leading-body);
+  color: var(--fg-1);
+  overflow-wrap: anywhere;
+}
+
+.notes p {
+  margin: 0;
+}
+
+.notes h3,
+.notes h4 {
+  margin: 0;
+}
+
+.notes h3 {
+  font-size: var(--text-body);
+  font-weight: var(--weight-strong);
+}
+
+.notes h4 {
+  font-size: var(--text-caption);
+  font-weight: var(--weight-strong);
+  letter-spacing: var(--track-caps);
+  text-transform: uppercase;
+  color: var(--fg-2);
+}
+
+.notes ul,
+.notes ol {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding-left: 1.25em;
+}
+
+.notes pre {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--bg-1);
+  box-shadow: var(--inset-well);
+  overflow: auto;
+  font-family: var(--font-mono);
+  font-size: var(--text-caption);
+  white-space: pre-wrap;
+}
+
+.notes code {
+  padding: 0 4px;
+  border-radius: 3px;
+  background: var(--bg-3);
+  font-family: var(--font-mono);
+  font-size: 0.92em;
+}
+
+.notes pre code {
+  padding: 0;
+  background: none;
+  font-size: inherit;
+}
+
+.notes blockquote {
+  margin: 0;
+  padding-left: var(--space-3);
+  border-left: 2px solid var(--accent);
+  color: var(--fg-2);
+}
+
+.notes hr {
+  margin: 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+}
+
+.about__licences {
+  display: grid;
+  gap: var(--space-2);
+  font-size: var(--text-caption);
+  line-height: 1.5;
+}
+
+/* ---- Lists of rows with a leading light -------------------------------------------------------------- */
+
+.rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.rows li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 44px;
+  padding: var(--space-2) 0;
+}
+
+.rows li + li {
+  border-top: 1px solid var(--line);
+}
+
+.rows__main {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+
+.rows__title {
+  font-weight: var(--weight-ui);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rows__meta {
+  font-size: var(--text-caption);
+  letter-spacing: 0.02em;
+  color: var(--fg-3);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

@@ -1,0 +1,511 @@
+/* Page layouts: Dashboard, Presence, Stats, Settings, About. */
+
+/* ---- Dashboard ----------------------------------------------------------------------------------- */
+
+/* Row 1: the compact "now" strip. Rows 2 and 3: status and session on the left, the preview on the right. */
+.dash {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--preview-width);
+  gap: var(--space-4);
+  align-items: start;
+}
+
+.dash > .rack--wide {
+  grid-column: 1 / -1;
+}
+
+.dash > .rack {
+  min-width: 0;
+}
+
+.dash__side {
+  grid-column: 2;
+  grid-row: 1;
+  display: grid;
+  gap: var(--space-4);
+  align-content: start;
+}
+
+/* Title on the left, the live session clock on the right. */
+.page__head--split {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3) var(--space-6);
+}
+
+.page__head--split > div:first-child {
+  flex: 1 1 320px;
+  min-width: 0;
+}
+
+.page__head--split > .session {
+  flex: 0 0 auto;
+  margin-top: 18px;
+}
+
+.session__row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.session__time {
+  font-size: var(--text-display);
+  font-weight: var(--weight-strong);
+  letter-spacing: var(--track-display);
+  line-height: var(--leading-tight);
+  font-variant-numeric: tabular-nums;
+}
+
+.session__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  font-size: var(--text-caption);
+  letter-spacing: 0.02em;
+  color: var(--fg-2);
+}
+
+/* The controls drop under the identity when the window is too narrow for both. */
+.now-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4) var(--space-5);
+}
+
+.now-row > .now {
+  flex: 1 1 300px;
+}
+
+.now {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr);
+  gap: var(--space-4);
+  align-items: center;
+  min-width: 0;
+}
+
+.now__art,
+.now__placeholder {
+  width: 72px;
+  height: 72px;
+  border-radius: var(--radius-md);
+  background: var(--well);
+  box-shadow: var(--inset-well);
+}
+
+.now__art {
+  padding: 6px;
+  object-fit: contain;
+}
+
+.now__placeholder {
+  display: grid;
+  place-items: center;
+}
+
+.now__mark {
+  width: 34px;
+  height: 39px;
+  fill: var(--fg-3);
+}
+
+.now__name {
+  font-size: var(--text-display);
+  font-weight: var(--weight-strong);
+  letter-spacing: var(--track-display);
+  line-height: var(--leading-tight);
+  overflow-wrap: anywhere;
+}
+
+.now__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  margin-top: var(--space-1);
+  font-size: var(--text-caption);
+  letter-spacing: 0.02em;
+  color: var(--fg-2);
+}
+
+.now__controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-4) var(--space-5);
+}
+
+.control {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.control--transport {
+  min-width: 280px;
+}
+
+.control .switch {
+  justify-self: start;
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.preview__foot {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+  font-size: var(--text-caption);
+  letter-spacing: 0.02em;
+  color: var(--fg-2);
+}
+
+/* Narrow windows: the preview drops under the DAW strip, the status grid follows. */
+@media (max-width: 980px) {
+  .dash {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .dash__side {
+    grid-column: 1;
+    grid-row: 2;
+  }
+
+  .dash > .rack--wide {
+    grid-row: 3;
+  }
+}
+
+/* ---- Presence ------------------------------------------------------------------------------------ */
+
+/* Two columns: a form column and the Discord preview. */
+.with-preview {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--preview-width);
+  gap: var(--space-5);
+  align-items: start;
+}
+
+.sticky {
+  position: sticky;
+  top: 0;
+}
+
+.stack {
+  display: grid;
+  gap: var(--space-4);
+}
+
+/* The form column is narrow next to the preview, so labels go above their controls there. */
+.fields--stacked .field {
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+}
+
+.pad--form {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  grid-column: span 2;
+  animation: fade-in var(--dur-state) var(--ease);
+}
+
+@media (max-width: 980px) {
+  .with-preview {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .sticky {
+    position: static;
+  }
+}
+
+/* ---- Stats ---------------------------------------------------------------------------------------- */
+
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+
+.bar-row {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr) 72px;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 28px;
+}
+
+.bar-row__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bar-row__track {
+  height: 8px;
+  border-radius: 2px;
+  background: var(--bg-3);
+  box-shadow: var(--inset-well);
+  overflow: hidden;
+}
+
+.bar-row__track i {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--accent-2);
+}
+
+@media (max-width: 980px) {
+  .stats-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* A panel that spans both columns of the grid above it. */
+.stats-grid > .rack--wide {
+  grid-column: 1 / -1;
+}
+
+/* Records: five figures in a row, each with when or where it happened. */
+.records {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+@media (max-width: 980px) {
+  .records {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.record {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.record__label {
+  font-size: var(--text-caption);
+  font-weight: var(--weight-strong);
+  letter-spacing: var(--track-caps);
+  text-transform: uppercase;
+  color: var(--fg-3);
+}
+
+.record__value {
+  font-size: var(--text-lead);
+  font-weight: var(--weight-strong);
+  letter-spacing: var(--track-display);
+  line-height: var(--leading-tight);
+  color: var(--fg-1);
+  font-variant-numeric: tabular-nums;
+}
+
+.record__note {
+  overflow: hidden;
+  font-size: var(--text-caption);
+  color: var(--fg-2);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* A row of a list that leads with an icon. */
+.bar-row--icon .bar-row__name {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.bar-row--icon img {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  border-radius: 4px;
+}
+
+.bar-row__text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* The search over the sessions. */
+.sessions__bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+  color: var(--fg-3);
+}
+
+.sessions__search {
+  flex: 1;
+  max-width: 360px;
+}
+
+/* The share card, shown at the width of the dialog. */
+.share__card {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: var(--radius-sm);
+}
+
+/* ---- Settings and About --------------------------------------------------------------------------- */
+
+.narrow {
+  max-width: 780px;
+}
+
+.theme-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.theme-choice {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 36px;
+  padding: 0 var(--space-3) 0 var(--space-2);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-pill);
+  background: var(--bg-3);
+  color: var(--fg-2);
+  font-weight: var(--weight-ui);
+  cursor: pointer;
+  transition:
+    background-color var(--dur-state) var(--ease),
+    color var(--dur-state) var(--ease),
+    border-color var(--dur-state) var(--ease);
+}
+
+.theme-choice:hover {
+  background: var(--bg-4);
+  color: var(--fg-1);
+}
+
+.theme-choice:has(input:checked) {
+  border-color: var(--fg-1);
+  color: var(--fg-1);
+}
+
+.theme-choice:has(input:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.swatch {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.25);
+}
+
+.hero {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-5);
+}
+
+.hero__mark {
+  width: 88px;
+  height: 102px;
+  fill: var(--fg-1);
+}
+
+.hero__word {
+  font-family: var(--font-brand);
+  font-size: var(--text-title);
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+}
+
+.hero__word span {
+  font-weight: 500;
+  color: var(--fg-2);
+}
+
+.hero__tagline {
+  margin-top: var(--space-1);
+  color: var(--fg-2);
+}
+
+.daw-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.daw-list li {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) max-content;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 56px;
+  padding: var(--space-2) 0;
+}
+
+.daw-list li + li {
+  border-top: 1px solid var(--line);
+}
+
+.daw-list img {
+  width: 32px;
+  height: 32px;
+  padding: 3px;
+  border-radius: var(--radius-sm);
+  background: var(--well);
+  object-fit: contain;
+}
+
+/* ---- The design prototype's own scenario switcher (never shipped) -------------------------------- */
+
+.scenarios {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-5);
+  border-top: 1px solid var(--line-strong);
+  background: var(--bg-1);
+  font-size: var(--text-caption);
+  color: var(--fg-2);
+}
+
+.scenarios label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.scenarios select {
+  min-height: 28px;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--bg-0);
+  color: var(--fg-1);
+  font: inherit;
+}
+
+/* The prototype keeps that switcher below the window instead of over it. */
+body.prototype {
+  overflow-y: auto;
+}
+
+body.prototype .app {
+  height: calc(100vh - 41px);
+}

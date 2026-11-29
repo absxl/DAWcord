@@ -1,0 +1,439 @@
+/* Base, the window shell and the sidebar. */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--app);
+  color: var(--fg-1);
+  font: var(--weight-read) var(--text-body) / var(--leading-body) var(--font-body);
+  letter-spacing: var(--track-ui);
+  overflow: hidden;
+  user-select: none;
+  -webkit-font-smoothing: antialiased;
+}
+
+input,
+textarea,
+select,
+.log {
+  user-select: text;
+}
+
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  letter-spacing: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+.icon {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.icon--fill {
+  fill: currentColor;
+  stroke: none;
+}
+
+.icon--button {
+  width: 16px;
+  height: 16px;
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- Shell ------------------------------------------------------------------------------- */
+
+.app {
+  display: grid;
+  grid-template-rows: var(--titlebar-height) minmax(0, 1fr);
+  height: 100vh;
+  min-width: 0;
+}
+
+.titlebar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  /* No padding on the right: the window buttons sit flush with the edge, as Windows' own do. */
+  padding: 0 0 0 var(--space-5);
+  background: var(--bg-1);
+  border-bottom: 1px solid var(--line);
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.brand__mark {
+  width: 18px;
+  height: 21px;
+  fill: var(--accent);
+}
+
+.brand__word {
+  font-family: var(--font-brand);
+  font-size: var(--text-body);
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.brand__word b {
+  font-weight: 700;
+}
+
+.brand__word span {
+  font-weight: 500;
+  color: var(--fg-2);
+}
+
+.titlebar__drag {
+  align-self: stretch;
+  flex: 1;
+  min-width: var(--space-4);
+}
+
+/* The shortcut chip names what the shortcut does and does it on click. */
+.hotkey-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--well);
+  color: var(--fg-2);
+  font-size: var(--text-caption);
+  letter-spacing: 0.02em;
+  line-height: var(--leading-tight);
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color var(--dur-press) var(--ease),
+    color var(--dur-press) var(--ease);
+}
+
+.hotkey-chip:hover {
+  background: var(--bg-3);
+  color: var(--fg-1);
+}
+
+.hotkey-chip__label {
+  color: var(--fg-1);
+  font-weight: var(--weight-ui);
+}
+
+.hotkey-chip .icon {
+  width: 14px;
+  height: 14px;
+}
+
+.window-buttons {
+  display: flex;
+  align-self: stretch;
+}
+
+.window-button {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  border: 0;
+  background: transparent;
+  color: var(--fg-2);
+  cursor: default;
+  transition: background-color var(--dur-press) var(--ease), color var(--dur-press) var(--ease);
+}
+
+.window-button:hover {
+  background: var(--bg-3);
+  color: var(--fg-1);
+}
+
+.window-button--close:hover {
+  background: #c42b1c;
+  color: #fff;
+}
+
+.shell {
+  display: grid;
+  grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
+  min-height: 0;
+}
+
+.sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  padding: var(--space-4) var(--space-3);
+  background: var(--bg-1);
+  border-right: 1px solid var(--line);
+}
+
+.nav {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.nav__link {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr) 8px;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 40px;
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-sm);
+  color: var(--fg-2);
+  font-weight: var(--weight-ui);
+  text-decoration: none;
+  transition: background-color var(--dur-press) var(--ease), color var(--dur-press) var(--ease);
+}
+
+.nav__link .icon {
+  color: var(--fg-3);
+  transition: color var(--dur-press) var(--ease);
+}
+
+.nav__link:hover {
+  background: var(--bg-2);
+  color: var(--fg-1);
+}
+
+.nav__link[aria-current="page"] {
+  background: var(--bg-2);
+  color: var(--fg-1);
+  box-shadow: var(--inset-top);
+}
+
+.nav__link[aria-current="page"] .icon {
+  color: var(--fg-1);
+}
+
+.sidebar__foot {
+  margin-top: auto;
+  display: grid;
+  gap: var(--space-3);
+}
+
+/* Shortcuts that say what they do: an icon over a name. */
+.sidebar__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-1);
+  padding: 0 var(--space-3);
+}
+
+.tile {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: var(--space-1);
+  min-height: 54px;
+  padding: var(--space-2) var(--space-1);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--fg-2);
+  font-size: var(--text-caption);
+  line-height: var(--leading-tight);
+  text-align: center;
+  cursor: pointer;
+  transition:
+    background-color var(--dur-press) var(--ease),
+    color var(--dur-press) var(--ease);
+}
+
+.tile .icon {
+  color: var(--fg-3);
+  transition: color var(--dur-press) var(--ease);
+}
+
+.tile:hover {
+  background: var(--bg-2);
+  color: var(--fg-1);
+}
+
+.tile:hover .icon {
+  color: var(--fg-1);
+}
+
+/* A release is waiting: a lamp in the corner of the Updates tile. */
+.tile .led {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+}
+
+.sidebar__kofi {
+  width: 100%;
+}
+
+/* The three lights that answer "is it working?" at a glance. */
+.lights {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border-radius: var(--radius-sm);
+  background: var(--well);
+  box-shadow: var(--inset-well);
+  list-style: none;
+  margin: 0;
+}
+
+.lights li {
+  display: grid;
+  grid-template-columns: 8px minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  font-size: var(--text-caption);
+  letter-spacing: 0.02em;
+  color: var(--fg-2);
+}
+
+.lights li span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---- Page frame ---------------------------------------------------------------------------- */
+
+.main {
+  min-width: 0;
+  overflow-y: auto;
+  padding: var(--space-5) var(--space-6) var(--space-6);
+  scrollbar-color: var(--bg-4) transparent;
+}
+
+.page {
+  display: grid;
+  gap: var(--space-5);
+  max-width: 960px;
+  margin: 0 auto;
+  animation: page-in var(--dur-enter) var(--ease);
+}
+
+@keyframes page-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+.page__head {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.page__eyebrow {
+  font-size: var(--text-caption);
+  font-weight: var(--weight-strong);
+  letter-spacing: var(--track-caps);
+  text-transform: uppercase;
+  color: var(--fg-3);
+}
+
+.page__title {
+  font-size: var(--text-title);
+  font-weight: var(--weight-strong);
+  letter-spacing: var(--track-display);
+  line-height: var(--leading-tight);
+}
+
+.page__lead {
+  color: var(--fg-2);
+  max-width: 62ch;
+}
+
+.page__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+/* Two columns: a form column and a sticky Discord preview. */
+.with-preview {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--preview-width);
+  gap: var(--space-5);
+  align-items: start;
+}
+
+.sticky {
+  position: sticky;
+  top: 0;
+}
+
+.stack {
+  display: grid;
+  gap: var(--space-4);
+}
+
+@media (max-width: 980px) {
+  .with-preview {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .sticky {
+    position: static;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation: none !important;
+  }
+}

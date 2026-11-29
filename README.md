@@ -1,164 +1,120 @@
-# FL Discord RPC
+<div align="center">
 
-<p align="center">
-  <img src="https://raw.githubusercontent.com/absxl/FL-Discord/main/fl_logo.png" width="140" alt="FL Discord RPC Logo">
-</p>
+<img src="docs/brand/dawcord-icon.svg" width="112" alt="DAWcord">
 
-<p align="center">
-  <a href="https://github.com/absxl/FL-Discord/releases/latest">
-    <img src="https://img.shields.io/badge/Download-Latest%20Release-blue?style=for-the-badge&logo=github" alt="Download Latest Release">
-  </a>
-</p>
+# DAWcord
 
-<p align="center">
-  <b>Show your FL Studio projects on Discord in real time</b>
-</p>
+**Your studio, on your profile.**
 
----
-> **⚠️ Beta Version**
+Show the project you're working on in FL Studio, Ableton Live or Pro Tools as Discord Rich Presence, and keep track of your studio time. Free, open source, and everything stays on your computer.
 
-A lightweight Windows app that shows your FL Studio project as Discord Rich Presence. Track your creative sessions and share what you're working on with friends!
+[![Release](https://img.shields.io/github/v/release/absxl/DAWcord?style=flat-square)](https://github.com/absxl/DAWcord/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/absxl/DAWcord/total?style=flat-square)](https://github.com/absxl/DAWcord/releases/latest)
+![Licence](https://img.shields.io/badge/licence-MIT-8834f5?style=flat-square)
+![Windows](https://img.shields.io/badge/Windows-10%20%7C%2011-578aae?style=flat-square)
+[![Website](https://img.shields.io/badge/Website-dawcord.carletti.work-ff7e1b?style=flat-square)](https://dawcord.carletti.work)
+[![Discord](https://img.shields.io/badge/Discord-Join-5865F2?style=flat-square&logo=discord&logoColor=white)](https://discord.gg/jeM65U49Rt)
+[![Ko-fi](https://img.shields.io/badge/Ko--fi-Support-ff5e5b?style=flat-square&logo=kofi&logoColor=white)](https://ko-fi.com/absxl)
 
-## Screenshots
+**[Download for Windows](https://github.com/absxl/DAWcord/releases/latest)** · [Website](https://dawcord.carletti.work) · [Discord](https://discord.gg/jeM65U49Rt) · [Ko-fi](https://ko-fi.com/absxl)
 
-<p align="center">
-  <img src="https://raw.githubusercontent.com/absxl/FL-Discord/main/status.png" width="200" alt="Status Screenshot">
-</p>
+</div>
+
+![DAWcord with a FL Studio project and the Discord card](docs/screenshots/dashboard.png)
+
+## Quick start
+
+1. Download **`DAWcord_<version>_x64-setup.exe`** from the [latest release](https://github.com/absxl/DAWcord/releases/latest) and run it. It installs for your Windows account, without administrator rights.
+2. Open a project in your DAW. DAWcord finds it within a second and puts it on your Discord profile.
+3. Click the tray icon to show or hide the window. Right-click it for the menu, or press `Ctrl+Shift+F`.
+
+Coming from FL Discord RPC? Your settings are imported on the first start.
 
 ## Features
 
-- **Real-time Discord Presence** - Shows your current FL Studio project name on Discord
-- **Playing/Idle Toggle** - Toggle between active work sessions and idle (green=playing, blue=idle)
-- **Activity Toggle** - Enable/disable Discord presence entirely
-- **Custom Statuses** - Choose from presets or create your own custom statuses (up to 3)
-- **Custom Project Name** - Set a custom name to display instead of your project file
-- **Show .flp Extension** - Toggle to show or hide the .flp extension
-- **Session Timer** - Tracks how long you've been working on a project (live updates!)
-- **Run at Startup** - Option to automatically start when Windows boots
-- **Dark/Light Mode** - Toggle between dark and light theme
-- **Keyboard Shortcut** - Press `Ctrl+Shift+F` to quickly open the menu
+| | |
+| --- | --- |
+| <img src="docs/icons/waveform.svg" width="22" alt=""> **Rich Presence for three DAWs**<br>FL Studio, Ableton Live and Pro Tools are found on their own. When several are open, the one in front is shown. | <img src="docs/icons/palette.svg" width="22" alt=""> **The colours of your DAW**<br>FL Studio orange, Ableton amber, Pro Tools steel blue. In dark, light or OLED. |
+| <img src="docs/icons/sparkle.svg" width="22" alt=""> **Auto mode**<br>Follows the sound your DAW outputs and goes idle after a quiet spell, so the card is right without a click. | <img src="docs/icons/sliders.svg" width="22" alt=""> **Your own words**<br>Eight statuses and three of your own, templates with `{project}`, `{status}` and `{time}`, and up to two buttons. |
+| <img src="docs/icons/chart.svg" width="22" alt=""> **Session statistics**<br>Time per project, DAW, day and week, each figure next to the period before. Records, the hours you keep, and every session searchable. | <img src="docs/icons/share.svg" width="22" alt=""> **Share cards**<br>A card of your week in your DAW's colours, made on your computer, to save or copy. Nothing is uploaded. |
+| <img src="docs/icons/power.svg" width="22" alt=""> **Lives in the tray**<br>Close the window and it keeps running on 33 MB. It comes back with a click or a shortcut you choose, where you left it. | <img src="docs/icons/shield.svg" width="22" alt=""> **Signed updates**<br>From GitHub, Stable or Beta, with the release notes before anything is installed, and a way back. |
+| <img src="docs/icons/keyboard.svg" width="22" alt=""> **Shortcuts that make sense**<br>`Esc` hides the window, `Ctrl+,` opens Settings, `Ctrl+1` to `5` switch pages. | <img src="docs/icons/moon.svg" width="22" alt=""> **Dark, light, OLED**<br>Follow Windows or pick one. OLED is pure black. English and Italian. |
 
-## Usage
+## The colours of your DAW
 
-### Opening the Menu
+The interface takes its accent from the DAW you are in, and so does the Discord card's artwork.
 
-- Press **Ctrl+Shift+F** on your keyboard
-- Or **right-click** the tray icon and select "Open Menu"
+| FL Studio | Ableton Live | Pro Tools |
+| --- | --- | --- |
+| ![FL Studio](docs/screenshots/dashboard.png) | ![Ableton Live](docs/screenshots/dashboard-ableton.png) | ![Pro Tools](docs/screenshots/dashboard-pro-tools.png) |
 
-### Menu Options
+| Light | OLED |
+| --- | --- |
+| ![The light theme](docs/screenshots/settings-light.png) | ![The OLED theme](docs/screenshots/dashboard-oled.png) |
 
-- **Playing/Idle** - Toggle your work status (green=playing, blue=idle)
-- **Activity** - Enable/disable Discord presence entirely
-- **Status** - Select from presets or create custom statuses (up to 3)
-- **Custom Project** - Enable and set a custom project name
-- **Show .flp extension** - Toggle to show/hide .flp extension
-- **Session** - Shows your current session time (live updates!)
-- **Switch Theme** - Toggle between dark and light mode
-- **Log** - View the application log file
-- **Join Discord** - Join our Discord server for support
-- **Donate** - Support the project!
-- **Quit** - Exit the application
+## Statistics and sharing
 
-## Installation
+Every session is written to a file on your computer, and nothing else. Compare each figure with the period before, keep your records, filter by DAW, search every session, and export to CSV or JSON.
 
-### Option 1: Use Pre-built EXE
+[![The statistics page](docs/screenshots/stats.png)](docs/screenshots/stats.png)
 
-1. Download `FL Discord RPC.exe` from the releases
-2. Double-click to run
-3. The app will run in your system tray
+Share the week as a picture or a few lines of text:
 
+![A share card](docs/screenshots/share-card.png)
 
-### Option 2: Run from Source
+## Install
 
-1. Make sure you have **Python 3.8+** installed
-2. Install dependencies:
-   ```
-   pip install pypresence pystray Pillow pywin32 psutil keyboard
-   ```
-3. Run the script:
-   ```
-   python fl_discord_rpc.py
-   ```
+| | Installer | Portable |
+| --- | --- | --- |
+| File | `DAWcord_<version>_x64-setup.exe` | `DAWcord_<version>_x64-portable.exe` |
+| Size | 3.4 MB | 8.1 MB |
+| | Start menu entry, updates inside the app | One file to put anywhere and run |
+| | Installs for your account, no administrator rights | No installer, no entries |
 
+Windows 10 and 11. The interface needs Microsoft Edge WebView2, which Windows 11 includes and the installer fetches if it is missing.
 
-## Custom Setup
+Windows SmartScreen may warn the first time, because the program is not code-signed. Choose **More info**, then **Run anyway**. Updates inside the app are signed separately and checked before anything is installed.
 
-The .exe version of the program will come out of the box with it's own images, if you want to change these icons and images follow this guide
+## Questions
 
-### Discord Application
+**Does it send anything anywhere?**
+Only the card, to the Discord app on your own computer, and a request to GitHub to look for updates, which you can switch off. No accounts, no analytics, no trackers. The [privacy policy](docs/PRIVACY_POLICY.md) lists every file the app writes.
 
-1. Go to [Discord Developer Portal](https://discord.com/developers/applications)
-2. Click "New Application" and give it a name (e.g., "FL Studio")
-3. Copy the **Application ID**
-4. Open `fl_discord_rpc.py` and replace `YOUR_CLIENT_ID_HERE` with your Application ID:
-   ```python
-   DISCORD_CLIENT_ID = "YOUR_CLIENT_ID_HERE"  # Your ID here
-   ```
-5. Upload artwork assets in the Discord Developer Portal:
-   - **Large image**: `fl_logo` (your FL Studio themed image)
-   - **Small images**: `icon_play`, `icon_pause`
+**Which DAWs does it work with?**
+FL Studio, Ableton Live and Pro Tools today. The project is read from the DAW's window title, so a DAW update that changes the title can break detection until the next DAWcord release. The About page has a report you can paste into an issue.
 
-### Building the EXE (Optional)
+**Do I need my own Discord application?**
+No. DAWcord ships ready to use. For your own name and artwork on the card, create an application in the [Discord Developer Portal](https://discord.com/developers/applications) and enter its client ID in Settings. The images to upload are in [`docs/discord-assets`](docs/discord-assets).
 
-If you want to build your own EXE:
+**Why does Windows warn when I run it?**
+The program is not code-signed with an Authenticode certificate, so SmartScreen cannot vouch for it yet.
 
-1. Run `build.bat`
-2. Find your EXE in the `dist` folder
-3. Share `dist\FL Discord RPC.exe` with friends!
+**Is there a version for Mac or Linux?**
+No. DAWcord is a Windows program, and depends on Windows' own audio metering for Auto mode.
 
-## Status Presets
+## Build from source
 
-- Creating
-- Mixing
-- Mastering
-- Sound Design
-- Arranging
-- Composing
-- Producing
-- Editing
+Needs [Rust](https://rustup.rs), Node.js 20 or later, and the [WebView2 runtime](https://developer.microsoft.com/microsoft-edge/webview2/).
 
-Plus up to **3 custom statuses** you can create!
-
-## Files & Locations
-
-- **Config**: `%APPDATA%\FLDiscordRPC\config.json`
-- **Logs**: `%APPDATA%\FLDiscordRPC\fl_discord_rpc.log`
-- **Logs are limited to 1MB** to save disk space
-
-## Troubleshooting
-
-### Discord shows "FL Discord RPC" instead of my project name?
-
-1. Make sure your Discord Client ID is set correctly in the script
-2. Check the log file for any errors: `%APPDATA%\FLDiscordRPC\fl_discord_rpc.log`
-
-### App doesn't detect FL Studio?
-
-1. Make sure FL Studio window title includes the project name
-2. The format should be: `ProjectName - FL Studio`
-
-### Menu doesn't open on left-click?
-
-Try:
-- Press `Ctrl+Shift+F` to open the menu
-- Right-click the tray icon and select "Open Menu"
-
-## Support
-
-Having issues? Check the log file at:
-```
-%APPDATA%\FLDiscordRPC\fl_discord_rpc.log
+```powershell
+npm install
+npm run tauri dev      # the app, with the interface reloading on change
+npm run tauri build    # the installer in src-tauri/target/release/bundle
 ```
 
-## Contributing
+```powershell
+cargo test --manifest-path src-tauri/Cargo.toml   # the core
+npm test                                          # the interface
+```
 
-Want to contribute? Feel free to reach out!
+The website in [`site/`](site) is served by Cloudflare. `npm run site` gathers the fonts and pictures into it after a change.
 
-- **Discord**: @absol
-- **GitHub**: @absxl
+## How it is made
 
-## Donate
+A Rust core does all the work on a single thread: it finds the DAW among the open windows, reads the project from the window title, measures the DAW's audio output, and talks to the Discord client over its local pipe. A React interface shows what the core is doing and can be closed at any time. [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) explains the design, and [docs/RELEASING.md](docs/RELEASING.md) how releases are signed and published.
 
-If you find this tool useful, consider supporting its development:
+## Licence and support
 
-[![Donate with PayPal](https://www.paypalobjects.com/webstatic/mktg/Logo/pp-logo-100px.png)](https://www.paypal.com/donate/?hosted_button_id=VQWNYHWLKV9DL)
+[MIT](LICENSE). FL Studio is a trademark of Image-Line, Ableton Live of Ableton, and Pro Tools of Avid. DAWcord is not affiliated with any of them.
+
+If DAWcord is useful to you, you can [support its author on Ko-fi](https://ko-fi.com/absxl).

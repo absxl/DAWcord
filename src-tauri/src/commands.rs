@@ -1,0 +1,628 @@
+//! The commands the UI calls over IPC. Each is a thin wrapper: settings go through the store,
+//! the engine is nudged, and the real work lives in the module behind it.
+//!
+//! Command names are camelCase on the wire (`get_bootstrap` is `getBootstrap` in TypeScript).
+
+use std::path::Path;
+
+use serde::Serialize;
+use tauri::{AppHandle, Manager, State};
+use tauri_plugin_dialog::DialogExt;
+use tauri_plugin_opener::OpenerExt;
+
+use crate::app::{self, App};
+use crate::config::{
+    DawSettings, Discord, General, Presence, Settings, Stats, TransportMode, Updates,
+    MAX_CUSTOM_STATUSES,
+};
+use crate::daw::{self, DawTheme};
+use crate::engine::{RunningDaw, Snapshot};
+use crate::links;
+use crate::logging;
+use crate::platform::audio::AudioMonitor;
+use crate::platform::windows;
+use crate::window;
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DawInfo {
+    pub id: &'static str,
+    pub name: &'static str,
+    pub vendor: &'static str,
+    pub theme: DawTheme,
+    /// Discord asset key expected for this DAW's artwork.
+    pub asset: &'static str,
+    /// Bundled image used by the in-app preview.
+    pub art: &'static str,
+    pub extensions: Vec<String>,
+    /// Lower-case text the main window title contains; helps users diagnose detection.
+    pub title_marker: &'static str,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AppInfo {
+    pub version: &'static str,
+    pub data_dir: String,
+    pub log_dir: String,
+    /// Not running from the installed location, so no installer owns this copy.
+    pub portable: bool,
+    pub hotkey_error: Option<String>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Links {
+    pub repo: &'static str,
+    pub discord: &'static str,
+    pub donate: &'static str,
+    pub website: &'static str,
+}
+
+/// Everything the UI needs on first load, in one round trip.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Bootstrap {
+    pub settings: Settings,
+    pub load_report: crate::config::LoadReport,
+    pub daws: Vec<DawInfo>,
+    pub themes: Vec<DawTheme>,
+    pub presets: Vec<String>,
+    pub app: AppInfo,
+    /// Outgoing links, so the UI and the tray menu can never disagree.
+    pub links: Links,
+    pub snapshot: Option<Snapshot>,
+    /// The last update check, if one ran before this interface started.
+    pub update: Option<crate::updater::UpdateCheck>,
+    /// Whether the release notes of that update were already shown.
+    pub update_announced: bool,
+    /// The notes of a version that has just been installed, the first time.
+    pub whats_new: Option<crate::updater::WhatsNew>,
+}
+
+fn daws() -> Vec<DawInfo> {
+    daw::registry()
+        .iter()
+        .map(|def| DawInfo {
+            id: def.id,
+            name: def.name,
+            vendor: def.vendor,
+            theme: def.theme,
+            asset: def.discord_asset,
+            art: def.art,
+            extensions: def
+                .extensions
+                .iter()
+                .map(|extension| (*extension).to_string())
+                .collect(),
+            title_marker: def.title_marker,
+        })
+        .collect()
+}
+
+// ---- Plain functions, also used by the tray menu --------------------------------------------
+
+/// Applies a settings change and its side effects, then tells the engine to re-evaluate.
+pub fn patch(app: &AppHandle, change: impl FnOnce(&mut Settings)) -> Result<Settings, String> {
+    let state = app.state::<App>();
+    let settings = state.settings.update(change)?;
+    app::apply_side_effects(app, &settings);
+    state.engine.settings_changed();
+    Ok((*settings).clone())
+}
+
+pub fn set_transport_mode(app: &AppHandle, mode: TransportMode) {
+    let _ = patch(app, |settings| settings.presence.transport = mode);
+}
+
+pub fn set_status(app: &AppHandle, status: &str) {
+    if let Err(error) = patch(app, |settings| {
+        settings.presence.status = status.to_string()
+    }) {
+        tracing::warn!("cannot change the status: {error}");
+    }
+}
+
+pub fn toggle_presence(app: &AppHandle) {
+    let enabled = app.state::<App>().settings.get().presence.enabled;
+    let _ = patch(app, |settings| settings.presence.enabled = !enabled);
+}
+
+/// Opens an http(s) URL in the default browser. Anything else is refused.
+pub fn open_url(app: &AppHandle, url: &str) {
+    if !(url.starts_with("https://") || url.starts_with("http://")) {
+        tracing::warn!("refusing to open a non-http URL: {url}");
+        return;
+    }
+    if let Err(error) = app.opener().open_url(url, None::<&str>) {
+        tracing::warn!("cannot open {url}: {error}");
+    }
+}
+
+fn open_path(app: &AppHandle, path: &Path) {
+    if let Err(error) = app.opener().open_path(path.to_string_lossy(), None::<&str>) {
+        tracing::warn!("cannot open {}: {error}", path.display());
+    }
+}
+
+pub fn open_logs(app: &AppHandle) {
+    let state = app.state::<App>();
+    open_path(app, &state.paths.logs);
+}
+
+fn try_add_custom_status(app: &AppHandle, name: String) -> Result<Settings, String> {
+    let name = name.trim().to_string();
+    if name.is_empty() {
+        return Err("empty".into());
+    }
+    let current = app.state::<App>().settings.get();
+    let taken = current
+        .presence
+        .custom_statuses
+        .iter()
+        .any(|status| status.eq_ignore_ascii_case(&name))
+        || daw::STATUS_PRESETS.contains(&name.as_str());
+    if taken {
+        return Err("duplicate".into());
+    }
+    if current.presence.custom_statuses.len() >= MAX_CUSTOM_STATUSES {
+        return Err("full".into());
+    }
+    // A new status becomes the current one, as it did in the original app.
+    patch(app, |settings| {
+        settings.presence.status = name.clone();
+        settings.presence.custom_statuses.push(name);
+    })
+}
+
+fn try_remove_custom_status(app: &AppHandle, name: String) -> Result<Settings, String> {
+    patch(app, |settings| {
+        settings
+            .presence
+            .custom_statuses
+            .retain(|status| *status != name);
+        if settings.presence.status == name {
+            settings.presence.status = crate::config::DEFAULT_STATUS.to_string();
+        }
+    })
+}
+
+fn reset_settings_to_defaults(app: &AppHandle) -> Result<Settings, String> {
+    // Autostart is a system setting the user made deliberately, so it survives a reset.
+    let run_at_startup = app.state::<App>().settings.get().general.run_at_startup;
+    patch(app, |settings| {
+        *settings = Settings::default();
+        settings.general.run_at_startup = run_at_startup;
+    })
+}
+
+fn export_stats_to_file(
+    app: &AppHandle,
+    format: &str,
+    range_days: u32,
+) -> Result<Option<String>, String> {
+    let state = app.state::<App>();
+    let (filter, extension) = match format {
+        "csv" => ("CSV", "csv"),
+        "json" => ("JSON", "json"),
+        _ => return Err("unknown export format".into()),
+    };
+    let picked = app
+        .dialog()
+        .file()
+        .set_file_name(format!("dawcord-stats.{extension}"))
+        .add_filter(filter, &[extension])
+        .blocking_save_file();
+    let Some(path) = picked
+        .as_ref()
+        .and_then(|file| file.as_path())
+        .map(Path::to_path_buf)
+    else {
+        return Ok(None);
+    };
+
+    let db = state
+        .stats
+        .as_ref()
+        .ok_or_else(|| "statistics are off".to_string())?;
+    let contents = if format == "csv" {
+        db.export_csv(range_days)
+            .map_err(|error| error.to_string())?
+    } else {
+        serde_json::to_string_pretty(
+            &db.summary(range_days, None)
+                .map_err(|error| error.to_string())?,
+        )
+        .map_err(|error| error.to_string())?
+    };
+    std::fs::write(&path, contents).map_err(|error| format!("{}: {error}", path.display()))?;
+    tracing::info!("statistics exported to {}", path.display());
+    Ok(Some(path.to_string_lossy().into_owned()))
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CandidateWindow {
+    pub exe: String,
+    pub class: String,
+    pub title: String,
+    pub visible: bool,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AudioCheck {
+    pub daw: String,
+    pub pid: u32,
+    pub meterable: bool,
+    pub peak: f32,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Diagnostics {
+    pub version: &'static str,
+    pub running: Vec<RunningDaw>,
+    /// Windows of the running DAWs, plus anything matching an optional search term.
+    pub candidates: Vec<CandidateWindow>,
+    /// For each running DAW: whether its output can be metered, with the current level.
+    pub audio: Vec<AudioCheck>,
+    pub taskbar_light: bool,
+    /// Plain-text summary ready to paste into an issue or a chat message.
+    pub report: String,
+}
+
+/// Everything needed to find out why a DAW is not detected or Auto mode is unavailable.
+/// `query` (an executable, class or title fragment) widens the window list on purpose: only
+/// windows the user asks for are ever listed.
+///
+/// Must stay off the main thread: it initialises COM to read the audio meters.
+fn diagnostics(state: &App, query: Option<String>) -> Diagnostics {
+    let running: Vec<RunningDaw> = state
+        .latest
+        .get()
+        .map(|snapshot| snapshot.running)
+        .unwrap_or_default();
+
+    let query = query
+        .map(|query| query.trim().to_lowercase())
+        .filter(|query| !query.is_empty());
+    let candidates: Vec<CandidateWindow> = windows::snapshot()
+        .iter()
+        .filter(|window| {
+            if running.iter().any(|daw| daw.pid == window.pid) {
+                return true;
+            }
+            let Some(query) = &query else { return false };
+            format!("{} {} {}", window.exe, window.class, window.title)
+                .to_lowercase()
+                .contains(query.as_str())
+        })
+        .take(40)
+        .map(|window| CandidateWindow {
+            exe: window.exe.clone(),
+            class: window.class.clone(),
+            title: window.title.clone(),
+            visible: window.visible,
+        })
+        .collect();
+
+    let audio: Vec<AudioCheck> = running
+        .iter()
+        .map(|daw| {
+            let peak = AudioMonitor::new().peak_for(daw.pid);
+            AudioCheck {
+                daw: daw.name.clone(),
+                pid: daw.pid,
+                meterable: peak.is_some(),
+                peak: peak.unwrap_or(0.0),
+            }
+        })
+        .collect();
+
+    let mut report = format!("DAWcord {}\r\n", env!("CARGO_PKG_VERSION"));
+    if running.is_empty() {
+        report.push_str("DAW: none detected\r\n");
+    }
+    for (daw, audio) in running.iter().zip(audio.iter()) {
+        let meter = if audio.meterable {
+            format!("available (peak {:.3})", audio.peak)
+        } else {
+            "not available (exclusive or native ASIO output)".to_string()
+        };
+        report.push_str(&format!(
+            "DAW: {} ({} pid {}) project \"{}\" audio meter: {meter}\r\n",
+            daw.name, daw.exe, daw.pid, daw.project
+        ));
+    }
+    for window in &candidates {
+        report.push_str(&format!(
+            "window: {} | class {} | title \"{}\"{}\r\n",
+            window.exe,
+            window.class,
+            window.title,
+            if window.visible { "" } else { " (hidden)" }
+        ));
+    }
+
+    Diagnostics {
+        version: env!("CARGO_PKG_VERSION"),
+        running,
+        candidates,
+        audio,
+        taskbar_light: crate::platform::taskbar::is_light(),
+        report,
+    }
+}
+
+// ---- IPC surface ---------------------------------------------------------------------------
+
+#[tauri::command]
+pub fn get_bootstrap(state: State<'_, App>) -> Bootstrap {
+    let settings = (*state.settings.get()).clone();
+    // Asked once: the second time it would say the notes were shown.
+    let found = crate::updater::remembered(&state);
+    Bootstrap {
+        app: AppInfo {
+            version: env!("CARGO_PKG_VERSION"),
+            data_dir: state.paths.data.to_string_lossy().into_owned(),
+            log_dir: state.paths.logs.to_string_lossy().into_owned(),
+            portable: state.portable,
+            hotkey_error: state
+                .hotkey_error
+                .lock()
+                .unwrap_or_else(|poisoned| poisoned.into_inner())
+                .clone(),
+        },
+        load_report: state.load_report.clone(),
+        daws: daws(),
+        themes: daw::themes(),
+        presets: daw::STATUS_PRESETS
+            .iter()
+            .map(|preset| (*preset).to_string())
+            .collect(),
+        links: Links {
+            repo: links::REPO,
+            discord: links::DISCORD_INVITE,
+            donate: links::DONATE,
+            website: links::WEBSITE,
+        },
+        settings,
+        snapshot: state.latest.get(),
+        update: found.as_ref().map(|found| found.check.clone()),
+        update_announced: found.map(|found| found.announced).unwrap_or(true),
+        whats_new: crate::updater::take_remembered(&state),
+    }
+}
+
+#[tauri::command]
+pub fn get_state(state: State<'_, App>) -> Option<Snapshot> {
+    state.latest.get()
+}
+
+/// Why the global shortcut could not be registered, if it could not.
+#[tauri::command]
+pub fn get_hotkey_error(state: State<'_, App>) -> Option<String> {
+    state
+        .hotkey_error
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner())
+        .clone()
+}
+
+/// The UI calls this once it has painted its first frame, so the window appears without a flash.
+#[tauri::command]
+pub fn ui_ready(app: AppHandle) {
+    window::show(&app);
+}
+
+#[tauri::command]
+pub fn set_transport(app: AppHandle, mode: TransportMode) -> Result<Settings, String> {
+    patch(&app, |settings| settings.presence.transport = mode)
+}
+
+#[tauri::command]
+pub fn set_status_text(app: AppHandle, status: String) -> Result<Settings, String> {
+    patch(&app, |settings| settings.presence.status = status)
+}
+
+#[tauri::command]
+pub fn set_presence_enabled(app: AppHandle, enabled: bool) -> Result<Settings, String> {
+    patch(&app, |settings| settings.presence.enabled = enabled)
+}
+
+#[tauri::command]
+pub fn add_custom_status(app: AppHandle, name: String) -> Result<Settings, String> {
+    try_add_custom_status(&app, name)
+}
+
+#[tauri::command]
+pub fn remove_custom_status(app: AppHandle, name: String) -> Result<Settings, String> {
+    try_remove_custom_status(&app, name)
+}
+
+macro_rules! section_command {
+    ($fn_name:ident, $section:ident, $ty:ty) => {
+        #[tauri::command]
+        pub fn $fn_name(app: AppHandle, value: $ty) -> Result<Settings, String> {
+            patch(&app, |settings| settings.$section = value)
+        }
+    };
+}
+
+section_command!(update_presence, presence, Presence);
+section_command!(update_general, general, General);
+section_command!(update_discord, discord, Discord);
+section_command!(update_daws, daws, DawSettings);
+section_command!(update_stats, stats, Stats);
+section_command!(update_updates, updates, Updates);
+
+#[tauri::command]
+pub fn reset_settings(app: AppHandle) -> Result<Settings, String> {
+    reset_settings_to_defaults(&app)
+}
+
+#[tauri::command]
+pub fn reset_session_timer(state: State<'_, App>) {
+    state.engine.reset_session_timer();
+}
+
+// ---- window --------------------------------------------------------------------------------
+
+#[tauri::command]
+pub fn window_minimize(window: tauri::WebviewWindow) {
+    let _ = window.minimize();
+}
+
+#[tauri::command]
+pub fn window_toggle_maximize(window: tauri::WebviewWindow) {
+    let _ = if window.is_maximized().unwrap_or(false) {
+        window.unmaximize()
+    } else {
+        window.maximize()
+    };
+}
+
+/// The title-bar close button: hide to the tray or quit, following the setting.
+#[tauri::command]
+pub fn window_close(app: AppHandle) {
+    if app.state::<App>().settings.get().general.close_to_tray {
+        window::hide(&app)
+    } else {
+        app.exit(0)
+    }
+}
+
+#[tauri::command]
+pub fn window_hide(app: AppHandle) {
+    window::hide(&app);
+}
+
+// ---- links, files, logs --------------------------------------------------------------------
+
+#[tauri::command]
+pub fn open_link(app: AppHandle, url: String) {
+    open_url(&app, &url);
+}
+
+#[tauri::command]
+pub fn open_repo(app: AppHandle) {
+    open_url(&app, links::REPO);
+}
+
+#[tauri::command]
+pub fn open_data_folder(app: AppHandle) {
+    let state = app.state::<App>();
+    open_path(&app, &state.paths.data);
+}
+
+#[tauri::command]
+pub fn open_logs_folder(app: AppHandle) {
+    open_logs(&app);
+}
+
+#[tauri::command]
+pub fn get_log_tail(state: State<'_, App>, lines: usize) -> Vec<String> {
+    logging::tail(&state.paths.logs, lines.clamp(10, 2_000))
+}
+
+#[tauri::command]
+pub fn clear_logs(state: State<'_, App>) -> Result<(), String> {
+    state.log.clear().map_err(|error| error.to_string())
+}
+
+// ---- statistics ----------------------------------------------------------------------------
+
+/// Totals for the last `range_days` days, for every DAW or for one of them.
+#[tauri::command]
+pub fn get_stats(
+    state: State<'_, App>,
+    range_days: u32,
+    daw: Option<String>,
+) -> Result<crate::stats::StatsSummary, String> {
+    state
+        .stats
+        .as_ref()
+        .ok_or_else(|| "statistics are off".to_string())?
+        .summary(range_days, daw.as_deref())
+        .map_err(|error| error.to_string())
+}
+
+/// One page of sessions that match a search.
+#[tauri::command]
+pub fn get_sessions(
+    state: State<'_, App>,
+    query: crate::stats::SessionsQuery,
+) -> Result<crate::stats::SessionsPage, String> {
+    state
+        .stats
+        .as_ref()
+        .ok_or_else(|| "statistics are off".to_string())?
+        .sessions(&query)
+        .map_err(|error| error.to_string())
+}
+
+/// Asks where to save and writes an image given as a data URL, as the share card is. Returns
+/// the file path, or None when the dialog was cancelled. Async for the same reason as the
+/// exports: the blocking save dialog must not run on the main thread.
+#[tauri::command]
+pub async fn save_image(
+    app: AppHandle,
+    file_name: String,
+    data_url: String,
+) -> Result<Option<String>, String> {
+    use base64::Engine;
+
+    let (_, payload) = data_url
+        .split_once(";base64,")
+        .ok_or_else(|| "the image is not in the expected form".to_string())?;
+    let bytes = base64::engine::general_purpose::STANDARD
+        .decode(payload)
+        .map_err(|error| format!("the image could not be decoded: {error}"))?;
+    let picked = app
+        .dialog()
+        .file()
+        .set_file_name(file_name)
+        .add_filter("PNG", &["png"])
+        .blocking_save_file();
+    let Some(path) = picked
+        .as_ref()
+        .and_then(|file| file.as_path())
+        .map(Path::to_path_buf)
+    else {
+        return Ok(None);
+    };
+    std::fs::write(&path, bytes).map_err(|error| format!("{}: {error}", path.display()))?;
+    tracing::info!("image saved to {}", path.display());
+    Ok(Some(path.to_string_lossy().into_owned()))
+}
+
+#[tauri::command]
+pub fn clear_stats(state: State<'_, App>) -> Result<(), String> {
+    state
+        .stats
+        .as_ref()
+        .ok_or_else(|| "statistics are off".to_string())?
+        .clear()
+        .map_err(|error| error.to_string())
+}
+
+/// Asks where to save and writes the sessions of the last `range_days` days as CSV or JSON.
+/// Returns the file path, or None when the dialog was cancelled. Async so the blocking save
+/// dialog never runs on the main thread.
+#[tauri::command]
+pub async fn export_stats(
+    app: AppHandle,
+    format: String,
+    range_days: u32,
+) -> Result<Option<String>, String> {
+    export_stats_to_file(&app, &format, range_days)
+}
+
+#[tauri::command]
+pub async fn get_diagnostics(
+    state: State<'_, App>,
+    query: Option<String>,
+) -> Result<Diagnostics, String> {
+    Ok(diagnostics(&state, query))
+}

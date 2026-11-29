@@ -1,0 +1,37 @@
+name: Site
+
+# Publishes the website in site/ as a Cloudflare Worker (wrangler.jsonc). The page is plain
+# HTML and CSS: `npm run site` gathers the fonts, pictures and the vendored scroll library
+# into site/ before a commit.
+#
+# Needs the repository secrets CLOUDFLARE_API_TOKEN (and CLOUDFLARE_ACCOUNT_ID). To deploy
+# without any secret: `npx wrangler login` once, then `npm run deploy:site`.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "site/**"
+      - "wrangler.jsonc"
+      - ".github/workflows/deploy-site.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: site
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Gather the site
+        run: npm ci && npm run site
+      - name: Publish
+        run: npx wrangler deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}

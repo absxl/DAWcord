@@ -1,0 +1,11 @@
+# Text files are stored with LF and checked out the same way everywhere; the build tools
+# on Windows read both. Batch files keep Windows line endings.
+* text=auto eol=lf
+*.bat text eol=crlf
+
+*.png binary
+*.ico binary
+*.exe binary
+*.dll binary
+*.woff2 binary
+*.db binary

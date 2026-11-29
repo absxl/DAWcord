@@ -1,0 +1,364 @@
+//! Turns settings, the detected DAW and the transport state into a Discord Rich Presence activity.
+
+use serde::Serialize;
+
+use crate::config::{Button, ElapsedMode, Language, Settings, MAX_TEMPLATE_CHARS};
+use crate::daw::DetectedDaw;
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Activity {
+    pub details: String,
+    pub state: String,
+    /// Unix time in seconds at which the elapsed timer starts. Absent when no timer is shown.
+    pub start: Option<i64>,
+    pub large_image: String,
+    pub large_text: String,
+    pub small_image: String,
+    pub small_text: String,
+    pub buttons: Vec<Button>,
+}
+
+/// Everything the builder needs about "now".
+pub struct PresenceInput<'a> {
+    pub settings: &'a Settings,
+    pub daw: &'a DetectedDaw,
+    /// Discord asset key (or image URL) for this DAW's artwork.
+    pub large_image: &'a str,
+    /// True while the status counts as playing.
+    pub is_active: bool,
+    pub now: i64,
+    /// When the current project was opened.
+    pub session_start: i64,
+    /// When the transport last switched from idle to playing.
+    pub active_since: i64,
+}
+
+fn truncate(value: &str, max_chars: usize) -> String {
+    if value.chars().count() <= max_chars {
+        return value.to_string();
+    }
+    let mut cut: String = value.chars().take(max_chars).collect();
+    cut.pop();
+    cut.push('…');
+    cut
+}
+
+/// The project name as shown: the custom name when enabled, otherwise the DAW's own name with
+/// or without its file extension.
+pub fn project_display_name(settings: &Settings, daw: &DetectedDaw) -> String {
+    let presence = &settings.presence;
+    if presence.custom_project_enabled && !presence.custom_project_name.trim().is_empty() {
+        return presence.custom_project_name.trim().to_string();
+    }
+    if presence.show_extension {
+        return daw.file_name.clone().unwrap_or_else(|| daw.project.clone());
+    }
+    daw.project.clone()
+}
+
+/// A preset in the UI language; custom statuses are used as typed.
+pub fn status_text(status: &str, language: Language) -> String {
+    const ITALIAN: [(&str, &str); 8] = [
+        ("Creating", "Creazione"),
+        ("Mixing", "Mixaggio"),
+        ("Mastering", "Mastering"),
+        ("Sound Design", "Sound Design"),
+        ("Arranging", "Arrangiamento"),
+        ("Composing", "Composizione"),
+        ("Producing", "Produzione"),
+        ("Editing", "Editing"),
+    ];
+    if language == Language::It {
+        if let Some((_, italian)) = ITALIAN.iter().find(|(english, _)| *english == status) {
+            return (*italian).to_string();
+        }
+    }
+    status.to_string()
+}
+
+/// `h:mm:ss` past `since`, or `m:ss` under an hour, like Discord's own elapsed display.
+pub fn elapsed_text(now: i64, since: i64) -> String {
+    let seconds = (now - since).max(0);
+    let (hours, minutes, secs) = (seconds / 3600, seconds % 3600 / 60, seconds % 60);
+    if hours > 0 {
+        format!("{hours}:{minutes:02}:{secs:02}")
+    } else {
+        format!("{minutes}:{secs:02}")
+    }
+}
+
+struct TemplateContext {
+    project: String,
+    file: String,
+    status: String,
+    daw: &'static str,
+    elapsed: String,
+}
+
+/// Replaces the `{project} {file} {status} {daw} {time}` placeholders. Unknown placeholders are
+/// left as typed so a user can see the typo instead of losing text.
+fn render(template: &str, context: &TemplateContext) -> String {
+    let mut out = template.to_string();
+    for (token, value) in [
+        ("{project}", context.project.as_str()),
+        ("{file}", context.file.as_str()),
+        ("{status}", context.status.as_str()),
+        ("{daw}", context.daw),
+        ("{time}", context.elapsed.as_str()),
+    ] {
+        if out.contains(token) {
+            out = out.replace(token, value);
+        }
+    }
+    out
+}
+
+fn timer_start(elapsed: ElapsedMode, session_start: i64, active_since: i64) -> Option<i64> {
+    match elapsed {
+        ElapsedMode::Session => Some(session_start),
+        ElapsedMode::Playing => Some(active_since),
+        ElapsedMode::Off => None,
+    }
+}
+
+/// The payload sent to Discord, as a JSON object in the shape the IPC protocol expects.
+pub fn to_wire(activity: &Activity) -> serde_json::Value {
+    let mut value = serde_json::json!({
+        "details": activity.details,
+        "state": activity.state,
+        "assets": {
+            "large_image": activity.large_image,
+            "large_text": activity.large_text,
+            "small_image": activity.small_image,
+            "small_text": activity.small_text,
+        },
+        "type": 0,
+    });
+    if let Some(start) = activity.start {
+        value["timestamps"] = serde_json::json!({ "start": start });
+    }
+    if !activity.buttons.is_empty() {
+        value["buttons"] =
+            serde_json::to_value(&activity.buttons).unwrap_or(serde_json::Value::Null);
+    }
+    value
+}
+
+pub fn build(input: &PresenceInput<'_>) -> Activity {
+    let presence = &input.settings.presence;
+    let project = project_display_name(input.settings, input.daw);
+    let status = status_text(&presence.status, input.settings.general.language);
+    let start = if input.is_active {
+        timer_start(presence.elapsed, input.session_start, input.active_since)
+    } else {
+        None
+    };
+
+    let context = TemplateContext {
+        project,
+        file: input
+            .daw
+            .file_name
+            .clone()
+            .unwrap_or_else(|| input.daw.project.clone()),
+        status: status.clone(),
+        daw: input.daw.def.name,
+        elapsed: elapsed_text(input.now, start.unwrap_or(input.session_start)),
+    };
+
+    let (state, small_image, small_text) = if input.is_active {
+        (
+            render(&presence.state_template, &context),
+            presence.small_image_playing.clone(),
+            status,
+        )
+    } else {
+        (
+            render(&presence.idle_template, &context),
+            presence.small_image_idle.clone(),
+            "Idle".to_string(),
+        )
+    };
+
+    Activity {
+        details: truncate(
+            &render(&presence.details_template, &context),
+            MAX_TEMPLATE_CHARS,
+        ),
+        state: truncate(&state, MAX_TEMPLATE_CHARS),
+        start,
+        large_image: input.large_image.to_string(),
+        large_text: input.daw.def.name.to_string(),
+        small_image,
+        small_text,
+        buttons: presence.buttons.clone(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::daw::registry;
+
+    fn daw() -> DetectedDaw {
+        DetectedDaw {
+            def: registry().iter().find(|def| def.id == "fl_studio").unwrap(),
+            pid: 1,
+            hwnd: 1,
+            exe: "FL64.exe".into(),
+            title: "geradaso.flp - FL Studio 2024".into(),
+            project: "geradaso".into(),
+            file_name: Some("geradaso.flp".into()),
+        }
+    }
+
+    fn input<'a>(
+        settings: &'a Settings,
+        daw: &'a DetectedDaw,
+        is_active: bool,
+    ) -> PresenceInput<'a> {
+        PresenceInput {
+            settings,
+            daw,
+            large_image: "fl_logo",
+            is_active,
+            now: 9_100,
+            session_start: 9_000,
+            active_since: 9_060,
+        }
+    }
+
+    #[test]
+    fn defaults_reproduce_the_original_apps_presence() {
+        let settings = Settings::default();
+        let activity = build(&input(&settings, &daw(), true));
+        assert_eq!(activity.details, "geradaso.flp");
+        assert_eq!(activity.state, "Mixing");
+        assert_eq!(activity.start, Some(9_000));
+        assert_eq!(activity.large_image, "fl_logo");
+        assert_eq!(activity.large_text, "FL Studio");
+        assert_eq!(activity.small_image, "icon_play");
+        assert_eq!(activity.small_text, "Mixing");
+        assert!(activity.buttons.is_empty());
+    }
+
+    #[test]
+    fn idle_swaps_state_icon_and_drops_the_timer() {
+        let settings = Settings::default();
+        let activity = build(&input(&settings, &daw(), false));
+        assert_eq!(activity.details, "geradaso.flp");
+        assert_eq!(activity.state, "Idle in FL Studio");
+        assert_eq!(activity.start, None);
+        assert_eq!(activity.small_image, "icon_pause");
+        assert_eq!(activity.small_text, "Idle");
+    }
+
+    #[test]
+    fn custom_name_and_extension_toggle() {
+        let mut settings = Settings::default();
+        settings.presence.show_extension = false;
+        assert_eq!(project_display_name(&settings, &daw()), "geradaso");
+
+        settings.presence.custom_project_enabled = true;
+        settings.presence.custom_project_name = "  Secret Mix  ".into();
+        assert_eq!(project_display_name(&settings, &daw()), "Secret Mix");
+
+        // Enabled but blank falls back to the real project, as the old app did.
+        settings.presence.custom_project_name = "   ".into();
+        assert_eq!(project_display_name(&settings, &daw()), "geradaso");
+    }
+
+    #[test]
+    fn templates_and_tokens() {
+        let mut settings = Settings::default();
+        settings.presence.details_template = "{project} · {status}".into();
+        settings.presence.state_template = "in {daw} for {time} on {file}".into();
+        let activity = build(&input(&settings, &daw(), true));
+        assert_eq!(activity.details, "geradaso.flp · Mixing");
+        assert_eq!(activity.state, "in FL Studio for 1:40 on geradaso.flp");
+
+        // Every occurrence is replaced and unknown placeholders are kept as typed.
+        settings.presence.details_template = "{project} {unknown} and {project} again".into();
+        assert_eq!(
+            build(&input(&settings, &daw(), true)).details,
+            "geradaso.flp {unknown} and geradaso.flp again"
+        );
+    }
+
+    #[test]
+    fn elapsed_modes_and_formatting() {
+        let settings = Settings::default();
+        assert_eq!(elapsed_text(9_100, 9_000), "1:40");
+        assert_eq!(elapsed_text(9_100, 9_060), "0:40");
+        assert_eq!(elapsed_text(9_100, 9_100), "0:00");
+        assert_eq!(elapsed_text(9_000 + 3_723, 9_000), "1:02:03");
+        assert_eq!(
+            elapsed_text(8_000, 9_000),
+            "0:00",
+            "clock skew never shows negative time"
+        );
+
+        for (mode, expected) in [
+            (ElapsedMode::Session, Some(9_000)),
+            (ElapsedMode::Playing, Some(9_060)),
+            (ElapsedMode::Off, None),
+        ] {
+            let mut settings = settings.clone();
+            settings.presence.elapsed = mode;
+            assert_eq!(
+                build(&input(&settings, &daw(), true)).start,
+                expected,
+                "{mode:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn long_text_is_cut_to_discords_limit_with_an_ellipsis() {
+        let mut settings = Settings::default();
+        settings.presence.custom_project_enabled = true;
+        settings.presence.custom_project_name = "♫".repeat(300);
+        let activity = build(&input(&settings, &daw(), true));
+        assert_eq!(activity.details.chars().count(), MAX_TEMPLATE_CHARS);
+        assert!(activity.details.ends_with('…'));
+    }
+
+    #[test]
+    fn buttons_and_art_carry_over_to_the_wire_format() {
+        let mut settings = Settings::default();
+        settings.presence.buttons = vec![Button {
+            label: "Listen".into(),
+            url: "https://example.com".into(),
+        }];
+        let activity = build(&input(&settings, &daw(), true));
+        let wire = to_wire(&activity);
+        assert_eq!(wire["buttons"][0]["label"], "Listen");
+        assert_eq!(wire["buttons"][0]["url"], "https://example.com");
+        assert_eq!(wire["timestamps"]["start"], 9_000);
+        assert_eq!(wire["assets"]["large_image"], "fl_logo");
+        assert_eq!(wire["type"], 0);
+
+        let idle = to_wire(&build(&input(&settings, &daw(), false)));
+        assert!(idle.get("timestamps").is_none());
+        assert!(to_wire(&build(&input(&Settings::default(), &daw(), true)))
+            .get("buttons")
+            .is_none());
+    }
+
+    #[test]
+    fn presets_are_localised_but_custom_statuses_are_not() {
+        assert_eq!(status_text("Mixing", Language::En), "Mixing");
+        assert_eq!(status_text("Mixing", Language::It), "Mixaggio");
+        assert_eq!(status_text("Arranging", Language::It), "Arrangiamento");
+        assert_eq!(status_text("Focus mode", Language::It), "Focus mode");
+
+        let mut settings = Settings::default();
+        settings.general.language = Language::It;
+        assert_eq!(build(&input(&settings, &daw(), true)).state, "Mixaggio");
+        assert_eq!(
+            build(&input(&settings, &daw(), false)).state,
+            "Idle in FL Studio"
+        );
+    }
+}

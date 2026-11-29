@@ -1,0 +1,36 @@
+# dependencies
+node_modules/
+
+# build output
+dist/
+src-tauri/target/
+src-tauri/gen/schemas/
+
+# local scratch tooling
+.tools/
+*.local
+
+# logs
+*.log
+
+# OS
+.DS_Store
+Thumbs.db
+
+# The legacy Python app keeps its sources, but not build junk or binaries.
+legacy/**/__pycache__/
+legacy/build/
+legacy/dist/
+legacy/final test/build/
+legacy/final test/dist/
+legacy/-p/
+
+# Update signing keys are never committed (the public key lives in tauri.conf.json).
+*.key
+*.key.pub
+
+# Built installers; the release workflow publishes them.
+release/
+
+# Session plans from the coding agent.
+.zcode/

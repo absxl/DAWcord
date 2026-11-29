@@ -1,0 +1,66 @@
+# Changelog
+
+All notable changes to DAWcord are documented here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
+[Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+Each version's section is its release notes. The release workflow puts that text on the GitHub
+release and in the update manifest, so the app shows the same notes as the website.
+
+## [Unreleased]
+
+## [2.0.0] - 2026-11-29
+
+DAWcord is the successor of FL Discord RPC, rewritten as a native Windows application.
+
+### Added
+
+- The interface takes the colours of the DAW in use: FL Studio, Ableton Live and Pro Tools each
+  bring their own theme, and more can follow.
+- Ableton Live and Pro Tools are detected next to FL Studio.
+- A live preview of the Discord card, exactly as friends see it.
+- Details and state templates, with `{project}`, `{status}` and `{time}` tokens.
+- Up to two buttons on the card, and custom artwork per DAW.
+- Auto mode, which follows the sound the DAW outputs and goes idle after a quiet spell.
+- Session statistics: time per project, per day and per week, with CSV and JSON export.
+  Everything stays on the computer.
+- A statistics page with charts, a twelve-week heatmap and recent sessions.
+- Detection diagnostics on the About page, ready to paste into a GitHub issue.
+- Stable and Beta update channels, with signed updates, release notes before installing, and
+  going back to an earlier version.
+- An OLED theme, pure black, next to Dark, Light and Windows.
+- Statistics compare every figure with the period before, keep records (streaks, longest day
+  and session, busiest hour), show the hours of the day, break time down per DAW with a filter,
+  and list every session, searchable and sortable.
+- A share card and a text recap of a period, made on the computer. Nothing is uploaded.
+- The release notes of a new version open once after an update installs.
+- The window remembers its size, place and maximized state between launches.
+- Shortcuts inside the window: `Esc` hides it, `Ctrl+,` opens Settings, `Ctrl+1` to `5` switch
+  pages.
+- Support on Ko-fi, in the sidebar, the tray menu and the About page.
+- A website at dawcord.carletti.work.
+- English and Italian interface.
+- A portable build next to the installer.
+- One instance, however many times the app is started.
+- Settings and the startup entry are imported from FL Discord RPC.
+
+### Changed
+
+- Detection and presence are written in Rust, and keep running while the window is closed.
+- Closing the window hides it to the tray. After twenty seconds the interface is released, and
+  it comes back with a click on the tray icon or the shortcut.
+- Logs rotate at 1 MB, with five files kept.
+
+### Fixed
+
+- The startup entry pointed at a temporary folder that Windows deletes.
+- The session timer restarted with every launch.
+- Settings are written atomically and as UTF-8, and a damaged file is never overwritten.
+- A project was detected from any window whose title merely contained its name.
+
+### Removed
+
+- The global keyboard hook and the silent package install on first run.
+
+[Unreleased]: https://github.com/absxl/DAWcord/compare/v2.0.0...HEAD
+[2.0.0]: https://github.com/absxl/DAWcord/releases/tag/v2.0.0
