@@ -34,3 +34,6 @@ release/
 
 # Session plans from the coding agent.
 .zcode/
+
+# Wrangler local dev state (run `npx wrangler dev`)
+.wrangler/
