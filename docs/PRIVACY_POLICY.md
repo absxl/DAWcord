@@ -73,7 +73,9 @@ in your browser. Those services have their own privacy policies. We do not recei
 details through the App.
 
 **Website.** dawcord.carletti.work is a static page served by Cloudflare. It sets no cookies,
-loads nothing from third parties and has no analytics.
+loads nothing from third parties and has no analytics. The server hosting it asks GitHub for
+the address of the newest download when you click a download link; nothing about you is sent
+with that question.
 
 **Sharing.** The share card and text on the Statistics page are made on your computer, from the
 figures you see, only when you ask for one. Where you post them is up to you.

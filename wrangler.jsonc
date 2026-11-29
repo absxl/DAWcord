@@ -1,11 +1,14 @@
-// The website, served as static assets by a Cloudflare Worker. No script: the Worker only
-// delivers what is in site/ (plus the _headers file next to it).
+// The website, served as static assets by a Cloudflare Worker. Assets answer every path they
+// have; the Worker's script (site-worker.js) answers /download, pointing at the newest release
+// on GitHub so the download buttons never go stale.
 // Deploy with `npm run deploy:site`, after `npx wrangler login` once.
 {
   "name": "dawcord-site",
+  "main": "site-worker.js",
   "compatibility_date": "2026-01-05",
   "assets": {
     "directory": "./site",
+    "binding": "ASSETS",
     // One page, one address: anything unknown is the page itself, not a 404.
     "not_found_handling": "single-page-application"
   }

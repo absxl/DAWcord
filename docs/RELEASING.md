@@ -166,6 +166,13 @@ The site in `site/` is served as static files by a Cloudflare Worker named `dawc
 
 To publish by hand instead, `npx wrangler login` once, then `npm run deploy:site`.
 
+The Worker also answers two addresses that always lead to the newest release, whatever its
+version: `dawcord.carletti.work/download/installer` and `/download/portable`. It asks the
+GitHub API where the files are (remembered for ten minutes) and redirects; with no release
+yet, or if GitHub cannot be asked, it falls back to the releases page. This is why the
+release workflow must keep the asset names `DAWcord_<version>_x64-setup.exe` and
+`DAWcord_<version>_x64-portable.exe`: the routes find the files by those shapes.
+
 After a change to the app's colours, fonts or screenshots, run these before committing, so the
 site keeps up:
 
