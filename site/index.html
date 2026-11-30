@@ -3,11 +3,12 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>DAWcord — Show your DAW sessions on Discord</title>
+    <title>DAWcord — Track your studio time, and show it on Discord</title>
     <meta
       name="description"
-      content="DAWcord shows the project you are working on in FL Studio, Ableton Live or Pro Tools as Discord Rich Presence, and keeps track of your studio time. Free, open source, Windows, no telemetry."
+      content="DAWcord keeps a record of every session in FL Studio, Ableton Live or Pro Tools: the hours, the projects, the streaks, and a share card. It also shows what you are working on as Discord Rich Presence. Free, open source, Windows, no telemetry."
     />
+
     <link rel="canonical" href="https://dawcord.carletti.work/" />
     <link rel="icon" type="image/svg+xml" href="img/dawcord-icon.svg" />
     <meta name="theme-color" content="#15191e" />
@@ -15,23 +16,26 @@
 
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="DAWcord" />
-    <meta property="og:title" content="DAWcord — Your studio, on your profile" />
+    <meta property="og:title" content="DAWcord — Your studio, on the record" />
     <meta
       property="og:description"
-      content="Show the project you're working on as Discord Rich Presence, and keep track of your studio time. Free and open source."
+      content="Keep a record of every session in your DAW: the hours, the projects, the streaks, all on your computer. And show the project you're working on in Discord."
     />
     <meta property="og:url" content="https://dawcord.carletti.work/" />
-    <meta property="og:image" content="https://dawcord.carletti.work/img/dashboard-fl-studio.png" />
-    <meta property="og:image:width" content="1120" />
-    <meta property="og:image:height" content="760" />
-    <meta property="og:image:alt" content="DAWcord showing a FL Studio project and the Discord card" />
+    <meta property="og:image" content="https://dawcord.carletti.work/img/share-card.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:image:alt"
+      content="A DAWcord share card: 14 hours 35 minutes in the studio over the last 7 days"
+    />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="DAWcord — Your studio, on your profile" />
+    <meta name="twitter:title" content="DAWcord — Your studio, on the record" />
     <meta
       name="twitter:description"
-      content="Show the project you're working on as Discord Rich Presence, and keep track of your studio time."
+      content="Keep a record of every session in your DAW: the hours, the projects, the streaks, all on your computer. And show the project you're working on in Discord."
     />
-    <meta name="twitter:image" content="https://dawcord.carletti.work/img/dashboard-fl-studio.png" />
+    <meta name="twitter:image" content="https://dawcord.carletti.work/img/share-card.png" />
 
     <script type="application/ld+json">
       {
@@ -40,7 +44,7 @@
         "name": "DAWcord",
         "operatingSystem": "Windows 10, Windows 11",
         "applicationCategory": "MultimediaApplication",
-        "description": "Show the project you are working on in FL Studio, Ableton Live or Pro Tools as Discord Rich Presence, and keep track of your studio time.",
+        "description": "DAWcord keeps a record of every session in FL Studio, Ableton Live or Pro Tools: the hours, the projects, the streaks, and a share card. It also shows what you are working on as Discord Rich Presence.",
         "offers": { "@type": "Offer", "price": "0", "priceCurrency": "EUR" },
         "author": { "@type": "Person", "name": "Marcello Carletti", "url": "https://dawcord.carletti.work/" },
         "downloadUrl": "https://dawcord.carletti.work/download/installer",
@@ -62,9 +66,9 @@
           <span class="word"><b>DAW</b><span>cord</span></span>
         </a>
         <nav class="nav__links" aria-label="Sections">
-          <a href="#features">Features</a>
-          <a href="#daws">DAWs</a>
           <a href="#statistics">Statistics</a>
+          <a href="#discord">Discord</a>
+          <a href="#daws">DAWs</a>
           <a href="#faq">FAQ</a>
         </nav>
         <div class="nav__actions">
@@ -82,11 +86,11 @@
         <div class="wrap hero__grid">
           <div class="hero__text">
             <p class="eyebrow">Free · open source · Windows 10 and 11</p>
-            <h1>Your studio, on&nbsp;your&nbsp;profile.</h1>
+            <h1>Your studio, on&nbsp;the&nbsp;record.</h1>
             <p class="lead">
-              DAWcord shows the project you're working on in FL Studio, Ableton Live or Pro Tools as Discord
-              Rich Presence, and keeps track of your studio time. Nothing leaves your computer but what you
-              choose to show.
+              DAWcord keeps a record of every session in FL Studio, Ableton Live and Pro Tools: the hours, the
+              projects, the streaks. It all stays on your computer. And if you like, it shows what you're working
+              on in Discord.
             </p>
             <div class="hero__actions">
               <a class="btn btn--primary btn--big" data-magnetic href="/download/installer">
@@ -114,19 +118,48 @@
                 <img src="img/daw/pro_tools.png" alt="" width="20" height="20" />Pro Tools
               </button>
             </div>
-            <figure class="window">
-              <div class="window__bar" aria-hidden="true">
-                <i></i><i></i><i></i>
+
+            <!-- A week of statistics, built on the page. site.js fills it in, and swaps it with the DAW. -->
+            <figure class="window board">
+              <div class="board__head">
+                <span class="board__dots" aria-hidden="true"><i></i><i></i><i></i></span>
+                <span class="caption">Statistics</span>
+                <span class="caption board__range">Last 7 days</span>
               </div>
-              <img
-                class="window__shot"
-                src="img/dashboard-fl-studio.png"
-                width="1120"
-                height="760"
-                alt="DAWcord showing the project Houdini.flp in FL Studio, the transport and the Discord card"
-              />
+              <div class="board__sheet">
+                <div class="board__main">
+                  <div class="board__figure">
+                    <span class="caption">Time in range</span>
+                    <strong class="figure"><span data-week="hours">14</span><i>h</i><span data-week="minutes">37</span><i>m</i></strong>
+                    <div class="figure__notes">
+                      <span class="figure__label">in the studio</span>
+                      <span class="figure__change" data-week="change" data-direction="up">+19% vs. the week before</span>
+                    </div>
+                  </div>
+                  <div class="board__chart">
+                    <span class="caption">Sessions over time</span>
+                    <div class="bars" role="img" aria-label="Sessions over the last seven days, the longest today" data-bars></div>
+                    <div class="axis" aria-hidden="true"><span>Mon 23 Nov</span><span>Today</span></div>
+                  </div>
+                </div>
+                <div class="board__foot">
+                  <div class="chart">
+                    <span class="caption">Last 12 weeks</span>
+                    <div class="heatmap">
+                      <div class="heatmap__days" aria-hidden="true"><span>Mon</span><span>Wed</span><span>Fri</span></div>
+                      <div class="heat" role="img" aria-label="Hours per day over the last twelve weeks" data-heat></div>
+                      <div class="heatmap__months" aria-hidden="true"><span>Sept</span><span>Oct</span><span>Nov</span></div>
+                    </div>
+                  </div>
+                  <dl class="minis">
+                    <div class="mini"><dt>Sessions</dt><dd data-week="sessions">31</dd></div>
+                    <div class="mini"><dt>Projects</dt><dd data-week="projects">5</dd></div>
+                    <div class="mini"><dt>Day streak</dt><dd data-week="streak">5</dd></div>
+                  </dl>
+                </div>
+              </div>
             </figure>
-            <p class="fine switch__note">The interface takes the colours of the DAW you're in. Try it.</p>
+            <p class="fine switch__note">An example week, in the colours of the DAW you pick.</p>
           </div>
         </div>
       </section>
@@ -134,14 +167,15 @@
       <div class="ticker" aria-hidden="true">
         <div class="ticker__track">
           <div class="ticker__group">
-              <span class="ticker__item">Creating</span>
-              <span class="ticker__item">Mixing</span>
-              <span class="ticker__item">Mastering</span>
-              <span class="ticker__item">Sound Design</span>
-              <span class="ticker__item">Arranging</span>
-              <span class="ticker__item">Composing</span>
-              <span class="ticker__item">Producing</span>
-              <span class="ticker__item">Editing</span>
+              <span class="ticker__item">Hours</span>
+              <span class="ticker__item">Sessions</span>
+              <span class="ticker__item">Projects</span>
+              <span class="ticker__item">Streaks</span>
+              <span class="ticker__item">Records</span>
+              <span class="ticker__item">Days</span>
+              <span class="ticker__item">Weeks</span>
+              <span class="ticker__item">Months</span>
+              <span class="ticker__item">Years</span>
               <span class="ticker__item">FL Studio</span>
               <span class="ticker__item">Ableton Live</span>
               <span class="ticker__item">Pro Tools</span>
@@ -156,8 +190,8 @@
             <span>DAWs found on their own</span>
           </div>
           <div class="band__item" data-reveal>
-            <strong><span data-count="8">8</span> + <span data-count="3">3</span></strong>
-            <span>statuses, plus your own</span>
+            <strong><span data-count="100">100</span>%</strong>
+            <span>on your computer, never uploaded</span>
           </div>
           <div class="band__item" data-reveal>
             <strong>0</strong>
@@ -170,11 +204,40 @@
         </div>
       </section>
 
-      <section class="section" id="discord">
+      <section class="section" id="statistics">
+        <div class="wrap split split--wide">
+          <div data-reveal>
+            <p class="eyebrow">Statistics</p>
+            <h2>Where your time goes</h2>
+            <p class="lead">
+              Every session is written to a file on your computer, and nothing else. DAWcord turns it into
+              something you can read at a glance.
+            </p>
+            <ul class="points">
+              <li>Each figure next to the period before it.</li>
+              <li>Streaks, the longest day, the hour you keep.</li>
+              <li>Time per project and per DAW, with a filter.</li>
+              <li>Every session, searchable and sortable.</li>
+              <li>Export to CSV or JSON whenever you like.</li>
+            </ul>
+          </div>
+          <figure class="tall" data-reveal>
+            <img src="img/stats.png" width="1120" height="1560" alt="The statistics page: figures with their change, charts, records, time per project and per DAW, and the list of sessions" loading="lazy" />
+          </figure>
+        </div>
+        <div class="wrap share">
+          <figure class="share__card" data-reveal>
+            <img src="img/share-card.png" width="1200" height="630" alt="A share card: 14 hours 35 minutes in the studio over the last 7 days, with sessions, projects, a streak, the top project and a heatmap" loading="lazy" />
+            <figcaption>A share card, made on your computer. Nothing is uploaded.</figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <section class="section section--ruled" id="discord">
         <div class="wrap split">
           <div data-reveal>
             <p class="eyebrow">On your Discord profile</p>
-            <h2>Friends see what you're working on</h2>
+            <h2>And on your profile.</h2>
             <p class="lead">
               The project, your status, and how long you've been at it. The preview in the app is the card
               itself: what you see is exactly what they see.
@@ -225,6 +288,16 @@
           </div>
           <div class="features" data-reveal-group>
             <article class="feature" data-reveal>
+              <img src="img/icons/chart.svg" alt="" width="24" height="24" />
+              <h3>Session statistics</h3>
+              <p>Time per project, DAW, day and week, with records, the hours you keep, and how this week compares to the last.</p>
+            </article>
+            <article class="feature" data-reveal>
+              <img src="img/icons/share.svg" alt="" width="24" height="24" />
+              <h3>Share cards</h3>
+              <p>A card of your week in your DAW's colours, made on your computer, to save or copy wherever you like.</p>
+            </article>
+            <article class="feature" data-reveal>
               <img src="img/icons/waveform.svg" alt="" width="24" height="24" />
               <h3>Rich Presence for three DAWs</h3>
               <p>FL Studio, Ableton Live and Pro Tools are found on their own. When several are open, the one in front is shown.</p>
@@ -243,16 +316,6 @@
               <img src="img/icons/sliders.svg" alt="" width="24" height="24" />
               <h3>Your own words</h3>
               <p>Eight statuses and three of your own, templates for both lines of the card, and up to two buttons.</p>
-            </article>
-            <article class="feature" data-reveal>
-              <img src="img/icons/chart.svg" alt="" width="24" height="24" />
-              <h3>Session statistics</h3>
-              <p>Time per project, DAW, day and week, with records, the hours you keep, and how this week compares to the last.</p>
-            </article>
-            <article class="feature" data-reveal>
-              <img src="img/icons/share.svg" alt="" width="24" height="24" />
-              <h3>Share cards</h3>
-              <p>A card of your week in your DAW's colours, made on your computer, to save or copy wherever you like.</p>
             </article>
             <article class="feature" data-reveal>
               <img src="img/icons/power.svg" alt="" width="24" height="24" />
@@ -313,36 +376,7 @@
         </div>
       </section>
 
-      <section class="section section--alt" id="statistics">
-        <div class="wrap split split--wide">
-          <div data-reveal>
-            <p class="eyebrow">Statistics</p>
-            <h2>Where your time goes</h2>
-            <p class="lead">
-              Every session is written to a file on your computer, and nothing else. DAWcord turns it into
-              something you can read at a glance.
-            </p>
-            <ul class="points">
-              <li>Each figure next to the period before it.</li>
-              <li>Streaks, the longest day, the hour you keep.</li>
-              <li>Time per project and per DAW, with a filter.</li>
-              <li>Every session, searchable and sortable.</li>
-              <li>Export to CSV or JSON whenever you like.</li>
-            </ul>
-          </div>
-          <figure class="tall" data-reveal>
-            <img src="img/stats.png" width="1120" height="1560" alt="The statistics page: figures with their change, charts, records, time per project and per DAW, and the list of sessions" loading="lazy" />
-          </figure>
-        </div>
-        <div class="wrap share">
-          <figure class="share__card" data-reveal>
-            <img src="img/share-card.png" width="1200" height="630" alt="A share card: 8 hours 7 minutes in the studio over the last 7 days, with sessions, projects, a streak, the top project and a heatmap" loading="lazy" />
-            <figcaption>A share card, made on your computer. Nothing is uploaded.</figcaption>
-          </figure>
-        </div>
-      </section>
-
-      <section class="section" id="download">
+      <section class="section section--ruled" id="download">
         <div class="wrap">
           <div class="section__head" data-reveal>
             <p class="eyebrow">Download</p>
@@ -432,7 +466,7 @@
         <div class="foot__brand" data-reveal>
           <img src="img/dawcord-mark.svg" alt="" width="32" height="36" />
           <span class="word"><b>DAW</b><span>cord</span></span>
-          <p>Your studio, on your profile. Free, open source, and everything stays on your computer.</p>
+          <p>Your studio, on the record. Free, open source, and everything stays on your computer.</p>
           <a class="btn btn--primary" href="https://ko-fi.com/absxl">
             <img src="img/icons/coffee.svg" alt="" width="20" height="20" />Support on Ko-fi
           </a>

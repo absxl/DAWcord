@@ -1,21 +1,116 @@
 // DAWcord website. The DAW switcher changes the accent of the whole page, exactly as the app
-// does. Everything else here is motion: a glide to the scrolling (Lenis, self-hosted), a
-// waveform breathing behind the hero, sections arriving as you reach them, and small replies
-// from the things you touch. All of it steps aside for reduced motion.
+// does, and swaps the example week shown in the hero's statistics board. Everything else here is
+// motion: a glide to the scrolling (Lenis, self-hosted), a waveform breathing behind the hero,
+// sections arriving as you reach them, and small replies from the things you touch. All of it
+// steps aside for reduced motion.
 "use strict";
 
 const REDUCED = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const FINE_POINTER = window.matchMedia("(pointer: fine)").matches;
 document.documentElement.classList.add("js");
 
-const DAWS = {
-  fl_studio: { shot: "img/dashboard-fl-studio.png", art: "img/daw/fl_studio.png", name: "FL Studio", project: "Houdini.flp" },
-  ableton: { shot: "img/dashboard-ableton-live.png", art: "img/daw/ableton_live.png", name: "Ableton Live", project: "Sketch.als" },
-  pro_tools: { shot: "img/dashboard-pro-tools.png", art: "img/daw/pro_tools.png", name: "Pro Tools", project: "Session.ptx" },
+const clamp = (value, low, high) => Math.min(high, Math.max(low, value));
+
+// ---- The example weeks ---------------------------------------------------------------------------
+
+// A made-up week for each DAW, which is what the switcher shows: minutes in the studio, sessions,
+// projects, the streak in days, and the change against the week before in percent. `bars` is one
+// height per day, 0 to 1. `heat` is the heatmap: a row per weekday and a digit per week, twelve
+// weeks, 0 to 4.
+const WEEKS = {
+  fl_studio: {
+    name: "FL Studio",
+    project: "Houdini.flp",
+    art: "img/daw/fl_studio.png",
+    minutes: 14 * 60 + 37,
+    sessions: 31,
+    projects: 5,
+    streak: 5,
+    change: 19,
+    bars: [0.03, 0.02, 0.04, 0.05, 0.6, 0.24, 0.97],
+    heat: [
+      "012102130214",
+      "003201220113",
+      "012302230314",
+      "021202140214",
+      "123401234123",
+      "234412343234",
+      "134312342134",
+    ],
+  },
+  ableton: {
+    name: "Ableton Live",
+    project: "Sketch.als",
+    art: "img/daw/ableton_live.png",
+    minutes: 11 * 60 + 52,
+    sessions: 24,
+    projects: 4,
+    streak: 4,
+    change: 8,
+    bars: [0.32, 0.18, 0.45, 0.27, 0.12, 0.38, 0.86],
+    heat: [
+      "112312231223",
+      "212312232123",
+      "122312231223",
+      "112202231223",
+      "223412342234",
+      "123402341234",
+      "012301230123",
+    ],
+  },
+  pro_tools: {
+    name: "Pro Tools",
+    project: "Session.ptx",
+    art: "img/daw/pro_tools.png",
+    minutes: 8 * 60 + 6,
+    sessions: 17,
+    projects: 3,
+    streak: 3,
+    change: -6,
+    bars: [0.52, 0.74, 0.36, 0.66, 0.21, 0.04, 0.48],
+    heat: [
+      "213412342134",
+      "123412342234",
+      "223422342134",
+      "123402341234",
+      "112301230123",
+      "001100110012",
+      "000100011001",
+    ],
+  },
+};
+
+// ---- Numbers that count --------------------------------------------------------------------------
+
+// Where each number has got to, and the frame that is moving it.
+const values = new WeakMap();
+const frames = new WeakMap();
+
+// Moves a number from where it is to `to`, easing out, and hands each step to `write`. A count
+// that is interrupted by a new one carries on from where the last one stopped.
+function count(node, to, write, duration = 1000) {
+  cancelAnimationFrame(frames.get(node));
+  const from = values.get(node) ?? 0;
+  values.set(node, to);
+  if (REDUCED) {
+    write(to);
+    return;
+  }
+  const started = performance.now();
+  const step = (now) => {
+    const share = clamp((now - started) / duration, 0, 1);
+    write(from + (to - from) * (1 - Math.pow(1 - share, 3)));
+    if (share < 1) frames.set(node, requestAnimationFrame(step));
+  };
+  frames.set(node, requestAnimationFrame(step));
+}
+
+// A count that writes whole numbers into the node.
+const whole = (node) => (value) => {
+  node.textContent = String(Math.round(value));
 };
 
 const root = document.documentElement;
-const shot = document.querySelector(".window__shot");
 const chips = [...document.querySelectorAll(".switch__chip")];
 
 // ---- The waveform behind the hero ---------------------------------------------------------------
@@ -33,6 +128,8 @@ const wave = (() => {
   let accent2 = "#a1affd";
   let raf = 0;
   let mouse = -1;
+  // Until this moment the accent is still crossfading in site.css, and is read again every frame.
+  let changingUntil = 0;
 
   // The bitmap is sized from the box site.css gives the canvas, never the other way round.
   // Returns whether anything changed.
@@ -60,6 +157,7 @@ const wave = (() => {
   // Mirrored bars around the middle, undulating: two slow sines carrying a third, quicker one.
   function draw(time) {
     const t = time / 1000;
+    if (time < changingUntil) readColours();
     ctx.clearRect(0, 0, width, height);
     const middle = height * 0.52;
     for (let x = 8; x < width; x += spacing) {
@@ -127,10 +225,19 @@ const wave = (() => {
   }
 
   return {
-    // Called when the DAW switcher changes the accent.
+    // Called when the DAW switcher changes the accent. The page crossfades to the new colour
+    // over 450 ms (site.css), so the colour read at this moment is still the old one: the loop
+    // follows the change frame by frame, and without motion it is read a frame later, once the
+    // change has landed.
     recolour() {
-      readColours();
-      if (REDUCED) draw(4.2);
+      if (REDUCED) {
+        requestAnimationFrame(() => {
+          readColours();
+          draw(4.2);
+        });
+        return;
+      }
+      changingUntil = performance.now() + 600;
     },
   };
 })();
@@ -146,28 +253,75 @@ function movePill(chip) {
   pill.style.transform = `translate(${chip.offsetLeft}px, ${chip.offsetTop}px)`;
 }
 
+// ---- The board: a week of statistics in the hero --------------------------------------------------
+
+const board = document.querySelector(".board");
+const bars = board?.querySelector("[data-bars]");
+const heat = board?.querySelector("[data-heat]");
+const fields = new Map(
+  [...(board?.querySelectorAll("[data-week]") ?? [])].map((node) => [node.dataset.week, node]),
+);
+const field = (name) => fields.get(name);
+
+// Built once, seven bars and twelve weeks of seven days. After that they are only moved.
+if (bars && heat) {
+  for (let day = 0; day < 7; day++) {
+    const bar = document.createElement("i");
+    bar.style.setProperty("--i", day);
+    if (day === 6) bar.dataset.today = "";
+    bars.append(bar);
+  }
+  // Down each column in turn, as the grid fills: a week of days, then the next week.
+  for (let week = 0; week < 12; week++) {
+    for (let day = 0; day < 7; day++) {
+      const cell = document.createElement("i");
+      cell.style.setProperty("--i", week * 7 + day);
+      if (week === 11 && day === 6) cell.dataset.today = "";
+      heat.append(cell);
+    }
+  }
+}
+
+// Puts a week on the board. The figures count from wherever they are, and the bars and the cells
+// slide to their new sizes and colours.
+function showWeek(week) {
+  // Hours and minutes are one number of minutes, written in two parts.
+  const clock = (value) => {
+    field("hours").textContent = String(Math.floor(value / 60));
+    field("minutes").textContent = String(Math.floor(value % 60)).padStart(2, "0");
+  };
+  count(field("hours"), week.minutes, clock, 1100);
+  count(field("sessions"), week.sessions, whole(field("sessions")));
+  count(field("projects"), week.projects, whole(field("projects")));
+  count(field("streak"), week.streak, whole(field("streak")));
+
+  const change = field("change");
+  change.textContent = `${week.change < 0 ? "−" : "+"}${Math.abs(week.change)}% vs. the week before`;
+  change.dataset.direction = week.change < 0 ? "down" : "up";
+
+  if (bars && heat) {
+    for (const [day, bar] of [...bars.children].entries()) bar.style.setProperty("--h", week.bars[day]);
+    [...heat.children].forEach((cell, at) => {
+      const level = week.heat[at % 7][Math.floor(at / 7)];
+      if (level === "0") delete cell.dataset.level;
+      else cell.dataset.level = level;
+    });
+  }
+}
+
 function choose(id) {
-  const daw = DAWS[id];
-  if (!daw) return;
+  const week = WEEKS[id];
+  if (!week) return;
   root.dataset.accent = id;
   const active = chips.find((chip) => chip.dataset.daw === id) ?? chips[0];
   for (const chip of chips) chip.setAttribute("aria-pressed", String(chip === active));
   movePill(active);
   if (wave) wave.recolour();
+  if (fields.size) showWeek(week);
 
-  // The next picture is swapped in once it is on screen, behind a short fade.
-  shot.dataset.changing = "";
-  const next = new Image();
-  next.onload = () => {
-    shot.src = daw.shot;
-    shot.alt = `DAWcord in ${daw.name}, showing the project ${daw.project} and the Discord card`;
-    delete shot.dataset.changing;
-  };
-  next.src = daw.shot;
-
-  document.getElementById("demo-art").src = daw.art;
-  document.getElementById("demo-daw").textContent = daw.name;
-  document.getElementById("demo-project").textContent = daw.project;
+  document.getElementById("demo-art").src = week.art;
+  document.getElementById("demo-daw").textContent = week.name;
+  document.getElementById("demo-project").textContent = week.project;
 }
 
 const pressed = () => chips.find((chip) => chip.getAttribute("aria-pressed") === "true") ?? chips[0];
@@ -177,6 +331,20 @@ window.addEventListener("resize", () => movePill(pressed()));
 // A chip is one width until its web font arrives and another after, and the page's script runs
 // first, so the pill is placed again once the fonts are in.
 document.fonts.ready.then(() => movePill(pressed()));
+
+// The board starts empty and fills in as the hero arrives. Without motion it is simply there.
+if (fields.size) {
+  const weekNow = () => WEEKS[pressed().dataset.daw] ?? WEEKS.fl_studio;
+  if (REDUCED) {
+    showWeek(weekNow());
+  } else {
+    for (const node of fields.values()) {
+      if (node.dataset.week !== "change") node.textContent = node.dataset.week === "minutes" ? "00" : "0";
+    }
+    // Whichever DAW is pressed by then, in case one was picked in the meantime.
+    setTimeout(() => showWeek(weekNow()), 250);
+  }
+}
 
 // ---- The glide -----------------------------------------------------------------------------------
 
@@ -201,7 +369,7 @@ for (const link of document.querySelectorAll('a[href^="#"], a[href="/"], a[href=
   });
 }
 
-// ---- Arriving as you reach it ----------------------------------------------------------------------
+// ---- Arriving as you reach it----------------------------------------------------------------------
 
 const revealables = document.querySelectorAll("[data-reveal]");
 for (const group of document.querySelectorAll("[data-reveal-group]")) {
@@ -228,7 +396,6 @@ if (REDUCED || !("IntersectionObserver" in window)) {
 
 const progress = document.querySelector(".nav__progress");
 const layers = REDUCED ? [] : [...document.querySelectorAll("[data-parallax]")];
-const clamp = (value, low, high) => Math.min(high, Math.max(low, value));
 
 function onScroll() {
   if (progress) {
@@ -267,11 +434,10 @@ if (navLinks.size && "IntersectionObserver" in window) {
     (entries) => {
       for (const entry of entries) {
         const link = navLinks.get(entry.target.id);
-        if (!link) continue;
-        if (entry.isIntersecting) {
-          for (const other of navLinks.values()) other.removeAttribute("aria-current");
-          link.setAttribute("aria-current", "true");
-        }
+        if (!entry.isIntersecting) continue;
+        for (const other of navLinks.values()) other.removeAttribute("aria-current");
+        // The hero is watched too, so that back at the top no section is the current one.
+        if (link) link.setAttribute("aria-current", "true");
       }
     },
     { rootMargin: "-45% 0px -50% 0px" },
@@ -280,9 +446,11 @@ if (navLinks.size && "IntersectionObserver" in window) {
     const section = document.getElementById(id);
     if (section) current.observe(section);
   }
+  const hero = document.querySelector(".hero");
+  if (hero) current.observe(hero);
 }
 
-// ---- The ticker --------------------------------------------------------------------------------------
+// ---- The ticker ----------------------------------------------------------------------------------------
 
 const ticker = document.querySelector(".ticker__track");
 if (ticker && !REDUCED) {
@@ -292,7 +460,7 @@ if (ticker && !REDUCED) {
   ticker.appendChild(copy);
 }
 
-// ---- Numbers that count up ---------------------------------------------------------------------------
+// ---- Numbers that count up, once they come into view --------------------------------------------------
 
 const counters = document.querySelectorAll("[data-count]");
 if (counters.length && !REDUCED && "IntersectionObserver" in window) {
@@ -301,16 +469,7 @@ if (counters.length && !REDUCED && "IntersectionObserver" in window) {
       for (const entry of entries) {
         if (!entry.isIntersecting) continue;
         counted.unobserve(entry.target);
-        const node = entry.target;
-        const to = Number(node.dataset.count) || 0;
-        const started = performance.now();
-        const step = (now) => {
-          const share = clamp((now - started) / 900, 0, 1);
-          const eased = 1 - Math.pow(1 - share, 3);
-          node.textContent = String(Math.round(to * eased));
-          if (share < 1) requestAnimationFrame(step);
-        };
-        requestAnimationFrame(step);
+        count(entry.target, Number(entry.target.dataset.count) || 0, whole(entry.target), 900);
       }
     },
     { threshold: 0.6 },

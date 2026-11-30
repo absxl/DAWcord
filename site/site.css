@@ -129,6 +129,8 @@ html.lenis body {
   *::before,
   *::after {
     transition-duration: 0.01ms !important;
+    /* The delays are stagger, which is motion too. */
+    transition-delay: 0ms !important;
     animation: none !important;
   }
   /* The ticker runs on a doubled row; one row is enough when it stands still. */
@@ -525,7 +527,7 @@ kbd {
     height 320ms var(--ease);
 }
 
-/* A screenshot inside a window of its own. */
+/* A picture inside a window of its own. */
 .window {
   margin: 0;
   overflow: hidden;
@@ -537,26 +539,288 @@ kbd {
   will-change: transform;
 }
 
-.window__bar {
+/* ---- The statistics board in the hero -------------------------------------------------------- */
+
+/* The hero's picture is a week of statistics, built on the page out of the app's own pieces (a
+   rack head, bars, a heatmap), a step larger as the type is. Built rather than photographed, it
+   can be read at any size, it takes the colour of the DAW, and it can move. site.js fills it in. */
+.board__head {
   display: flex;
-  gap: 6px;
-  padding: 10px 12px;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 40px;
+  padding: 0 var(--space-4);
+  border-bottom: 1px solid var(--line);
+  background: var(--well);
 }
 
-.window__bar i {
+.board__dots {
+  display: flex;
+  gap: 6px;
+  margin-right: var(--space-1);
+}
+
+.board__dots i {
   width: 9px;
   height: 9px;
   border-radius: 50%;
   background: var(--bg-4);
 }
 
-.window__shot {
-  width: 100%;
-  transition: opacity var(--dur-state) var(--ease);
+.caption {
+  font-size: var(--text-caption);
+  font-weight: var(--weight-strong);
+  letter-spacing: var(--track-caps);
+  text-transform: uppercase;
+  color: var(--fg-3);
 }
 
-.window__shot[data-changing] {
-  opacity: 0.35;
+.board__range {
+  margin-left: auto;
+}
+
+.board__sheet {
+  padding: var(--space-5);
+}
+
+/* The big figure stands on the line the bars rise from. Each column is a grid over the same three
+   rows (caption, the figure or the bars, what goes under), so their feet meet; on a phone the
+   columns stack, and each keeps its own caption with it. */
+.board__main {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  grid-template-rows: repeat(3, auto);
+  align-items: end;
+  gap: var(--space-2) var(--space-5);
+}
+
+.board__figure,
+.board__chart {
+  display: grid;
+  grid-template-rows: subgrid;
+  grid-row: span 3;
+  align-items: end;
+}
+
+.figure {
+  /* Pulled down by the room a line of type leaves under its baseline. */
+  margin-bottom: -0.14em;
+  font-family: var(--font-brand);
+  font-size: clamp(3.25rem, 1.5rem + 3.6vw, 4.25rem);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  color: var(--fg-1);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.figure span + span {
+  margin-left: 0.14em;
+}
+
+/* The h and the m: smaller, and upright, whatever <i> usually means. */
+.figure i {
+  margin-left: 0.05em;
+  font-size: 0.5em;
+  font-style: normal;
+  font-weight: 600;
+  letter-spacing: 0;
+  color: var(--fg-2);
+}
+
+.figure__notes {
+  display: grid;
+  gap: 2px;
+  padding-top: var(--space-1);
+}
+
+.figure__label {
+  color: var(--fg-2);
+}
+
+.figure__change {
+  font-size: 14px;
+  letter-spacing: 0.02em;
+  color: var(--fg-2);
+}
+
+.figure__change[data-direction="up"] {
+  color: var(--live-text);
+}
+
+.figure__change[data-direction="down"] {
+  color: var(--danger-text);
+}
+
+.chart {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.board__foot {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: var(--space-2) var(--space-6);
+  margin-top: var(--space-5);
+  padding-top: var(--space-5);
+  border-top: 1px solid var(--line);
+}
+
+.minis {
+  display: grid;
+  gap: var(--space-2);
+  align-content: end;
+  margin: 0;
+}
+
+.mini {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+}
+
+.mini dt {
+  font-size: var(--text-caption);
+  font-weight: var(--weight-strong);
+  letter-spacing: var(--track-caps);
+  text-transform: uppercase;
+  color: var(--fg-3);
+}
+
+.mini dd {
+  min-width: 2.6ch;
+  margin: 0;
+  font-size: 26px;
+  font-weight: var(--weight-strong);
+  letter-spacing: var(--track-display);
+  line-height: 1.2;
+  color: var(--fg-1);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+/* ---- Charts, as the app draws them ------------------------------------------------------------ */
+
+/* Bars rise from the line: each is scaled up from its own foot, a little after the one before. */
+.bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  height: 128px;
+}
+
+.bars i {
+  /* The full height, scaled down to its own: so the height can move without relaying out. */
+  height: 100%;
+  flex: 1;
+  border-radius: 3px 3px 0 0;
+  background: var(--accent-2);
+  opacity: 0.85;
+  transform-origin: 50% 100%;
+  transform: scaleY(var(--h, 0));
+  transition: transform 700ms var(--ease);
+  transition-delay: calc(var(--i, 0) * 45ms);
+}
+
+.bars i[data-today] {
+  background: var(--accent);
+  opacity: 1;
+}
+
+.axis {
+  display: flex;
+  justify-content: space-between;
+  font-size: var(--text-caption);
+  letter-spacing: 0.02em;
+  color: var(--fg-3);
+}
+
+/* The grid with its labels: every other weekday down the side, each month underneath. A cell
+   takes its colour a few thousandths after the one before it, week by week. */
+.heatmap {
+  display: grid;
+  grid-template-columns: auto max-content;
+  gap: 0 var(--space-2);
+  width: max-content;
+}
+
+.heatmap__days {
+  display: grid;
+  grid-template-rows: repeat(7, 16px);
+  gap: 3px;
+  font-size: 12px;
+  line-height: 16px;
+  text-align: right;
+  color: var(--fg-3);
+}
+
+.heatmap__days span:nth-child(1) {
+  grid-row: 1;
+}
+
+.heatmap__days span:nth-child(2) {
+  grid-row: 3;
+}
+
+.heatmap__days span:nth-child(3) {
+  grid-row: 5;
+}
+
+.heat {
+  display: grid;
+  grid-auto-flow: column;
+  grid-template-rows: repeat(7, 16px);
+  gap: 3px;
+}
+
+.heat i {
+  width: 16px;
+  height: 16px;
+  border-radius: 4px;
+  background: var(--bg-3);
+  transition: background-color 600ms var(--ease);
+  transition-delay: calc(var(--i, 0) * 6ms);
+}
+
+.heat i[data-level="1"] {
+  background: color-mix(in oklab, var(--accent) 30%, var(--bg-3));
+}
+
+.heat i[data-level="2"] {
+  background: color-mix(in oklab, var(--accent) 55%, var(--bg-3));
+}
+
+.heat i[data-level="3"] {
+  background: color-mix(in oklab, var(--accent) 80%, var(--bg-3));
+}
+
+.heat i[data-level="4"] {
+  background: var(--accent);
+}
+
+.heat i[data-today] {
+  outline: 1.5px solid var(--fg-1);
+  outline-offset: 1px;
+}
+
+.heatmap__months {
+  grid-column: 2;
+  display: grid;
+  grid-template-columns: repeat(12, 16px);
+  gap: 3px;
+  margin-top: var(--space-1);
+  font-size: 12px;
+  white-space: nowrap;
+  color: var(--fg-3);
+}
+
+.heatmap__months span:nth-child(2) {
+  grid-column: 5;
+}
+
+.heatmap__months span:nth-child(3) {
+  grid-column: 9;
 }
 
 .switch__note {
@@ -608,6 +872,11 @@ kbd {
   background: var(--bg-1);
   border-top: 1px solid var(--line);
   border-bottom: 1px solid var(--line);
+}
+
+/* A section on the page's own colour that needs a line above it. */
+.section--ruled {
+  border-top: 1px solid var(--line);
 }
 
 .section__head {
@@ -1136,6 +1405,30 @@ details p {
     padding: var(--space-7) 0;
   }
 
+  /* The board stacks: the figure over its bars, the heatmap over the three figures. */
+  .board__main,
+  .board__foot {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .board .bars {
+    height: 96px;
+  }
+
+  .minis {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--space-3);
+  }
+
+  .mini {
+    flex-direction: column-reverse;
+    gap: 2px;
+  }
+
+  .mini dd {
+    text-align: left;
+  }
+
   /* The card has the whole width here, so the reply no longer steps in under the avatar. */
   .demo__popout {
     margin-left: 0;
@@ -1251,7 +1544,7 @@ details p {
   }
 }
 
-/* The ticker: the eight statuses and the three DAWs, passing between the hero and the facts. */
+/* The ticker: what DAWcord counts, and the three DAWs, passing between the hero and the facts. */
 .ticker {
   overflow: hidden;
   overflow: clip;
