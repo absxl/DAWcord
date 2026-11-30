@@ -202,6 +202,8 @@
   "settings.beta": "Beta",
   "settings.autoCheck": "Check automatically",
   "settings.autoCheckHint": "On launch and every four hours. Only GitHub is contacted.",
+  "settings.autoInstall": "Install automatically",
+  "settings.autoInstallHint": "While the window is open, a found update downloads, installs and restarts on its own. One found while DAWcord is in the tray waits for the next start.",
   "settings.checkNow": "Manual check",
   "settings.checkNowHint": "Looks up the latest release on GitHub.",
   "settings.checkNowButton": "Check for updates",
@@ -232,6 +234,8 @@
 
   "update.availableTitle": "Version {version} is available",
   "update.toast": "DAWcord {version} is available.",
+  "update.autoToast": "Downloading version {version}. DAWcord restarts on its own when it is done.",
+  "update.autoDeferred": "Version {version} will install itself the next time DAWcord starts.",
   "update.navBadge": "Update available",
   "update.released": "Released on {date}",
   "update.later": "Later",

@@ -63,6 +63,7 @@ export interface StatsSettings {
 
 export interface Updates {
   autoCheck: boolean;
+  autoInstall: boolean;
   channel: UpdateChannel;
 }
 

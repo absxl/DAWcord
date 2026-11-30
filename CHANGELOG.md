@@ -9,6 +9,17 @@ release and in the update manifest, so the app shows the same notes as the websi
 
 ## [Unreleased]
 
+## [2.0.2] - 2026-11-30
+
+### Added
+
+- **Install updates automatically.** While the DAWcord window is open, a found update
+  downloads, installs and restarts on its own: no prompt, and no installer window. An update
+  found while the app sits in the tray waits for the next start. The setting is off by default,
+  next to "Check automatically" in Settings.
+- Updates install fully silently now, also when started by hand from the About screen: the app
+  shows its own progress and reopens with the release notes.
+
 ## [2.0.1] - 2026-11-30
 
 ### Added
@@ -78,6 +89,7 @@ DAWcord is the successor of FL Discord RPC, rewritten as a native Windows applic
 
 - The global keyboard hook and the silent package install on first run.
 
-[Unreleased]: https://github.com/absxl/DAWcord/compare/v2.0.1...HEAD
+[Unreleased]: https://github.com/absxl/DAWcord/compare/v2.0.2...HEAD
+[2.0.2]: https://github.com/absxl/DAWcord/compare/v2.0.1...v2.0.2
 [2.0.1]: https://github.com/absxl/DAWcord/compare/v2.0.0...v2.0.1
 [2.0.0]: https://github.com/absxl/DAWcord/releases/tag/v2.0.0

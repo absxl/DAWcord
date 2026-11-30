@@ -227,6 +227,9 @@ impl Default for Stats {
 #[serde(default, rename_all = "camelCase")]
 pub struct Updates {
     pub auto_check: bool,
+    /// A release found while the window is open installs itself without asking; one found
+    /// while the app sits in the tray waits for the next start.
+    pub auto_install: bool,
     pub channel: UpdateChannel,
 }
 
@@ -234,6 +237,7 @@ impl Default for Updates {
     fn default() -> Self {
         Self {
             auto_check: true,
+            auto_install: false,
             channel: UpdateChannel::Stable,
         }
     }
@@ -368,6 +372,10 @@ mod tests {
         assert_eq!(parsed.presence.transport, TransportMode::Playing);
         assert_eq!(parsed.discord.client_id, DEFAULT_DISCORD_CLIENT_ID);
         assert!(parsed.general.close_to_tray);
+        // Opted-in behaviours start off: an old settings file without the field never
+        // begins installing updates on its own.
+        assert!(parsed.updates.auto_check);
+        assert!(!parsed.updates.auto_install);
     }
 
     #[test]

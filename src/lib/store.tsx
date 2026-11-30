@@ -106,10 +106,16 @@ export function AppProvider({ children }: { children: ReactNode }) {
   // Read by listeners that outlive a render.
   const visible = useRef(true);
   const words = useRef(translate(language));
+  // Also read by the update listener: whether "install automatically" is on (and this is an
+  // installed copy, which is the only kind that can), and whether an install is under way.
+  const autoInstall = useRef(false);
+  const installingNow = useRef(false);
   useEffect(() => {
     visible.current = snapshot?.uiVisible ?? true;
     words.current = translate(language);
-  }, [snapshot, language]);
+    autoInstall.current = !!settings?.updates.autoInstall && !!boot && !boot.app.portable;
+    installingNow.current = !!installing;
+  }, [snapshot, language, settings, boot, installing]);
 
   const toast = useCallback((text: string, kind: Toast["kind"] = "info") => {
     const id = ++toastId.current;
@@ -130,6 +136,26 @@ export function AppProvider({ children }: { children: ReactNode }) {
           await updater.onAvailable(({ payload }) => {
             setUpdate(payload);
             if (!payload.available || !payload.version || dismissed.current.has(payload.version)) return;
+            // With "install automatically", a release found in front of the user installs
+            // itself at once; one found over the tray, or while a field is being typed in,
+            // waits for the next start. The interface owns the trigger, so the automatic
+            // check and a manual one can never both start an install.
+            if (autoInstall.current && !installingNow.current) {
+              const typing = document.activeElement?.matches("input, textarea, select, [contenteditable]");
+              if (visible.current && !typing && !notesOpen.current) {
+                toast(words.current("update.autoToast", { version: payload.version }));
+                installingNow.current = true;
+                setInstalling({ downloaded: 0, total: null, phase: "download" });
+                void updater.install().catch((error) => {
+                  installingNow.current = false;
+                  setInstalling(null);
+                  toast(message(error), "danger");
+                });
+                return;
+              }
+              toast(words.current("update.autoDeferred", { version: payload.version }));
+              return;
+            }
             // The popup only appears in front of someone: never over a field being typed in,
             // never while the window is hidden in the tray.
             const typing = document.activeElement?.matches("input, textarea, select, [contenteditable]");
@@ -158,7 +184,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
         setWhatsNew(loaded.whatsNew);
         notesOpen.current = !!loaded.whatsNew;
         // Two popups at once is one too many: the release that is waiting gets its turn after.
-        if (loaded.update?.available && !loaded.updateAnnounced) {
+        // With "install automatically" there is no popup at all: the check that runs shortly
+        // after this start finds the release again and installs it.
+        const auto = loaded.settings.updates.autoInstall && !loaded.app.portable;
+        if (loaded.update?.available && !loaded.updateAnnounced && !auto) {
           if (loaded.whatsNew) deferredPrompt.current = true;
           else setUpdatePrompt(true);
         }

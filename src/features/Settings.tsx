@@ -181,6 +181,7 @@ export function SettingsPage() {
             />
           </FieldGroup>
           <ToggleRow id="auto-check" label={t("settings.autoCheck")} hint={t("settings.autoCheckHint")} checked={settings.updates.autoCheck} onSave={(autoCheck) => updates({ autoCheck })} />
+          <ToggleRow id="auto-install" label={t("settings.autoInstall")} hint={t("settings.autoInstallHint")} checked={settings.updates.autoInstall} onSave={(autoInstall) => updates({ autoInstall })} />
           <Field id="check-now" name={t("settings.checkNow")} hint={t("settings.checkNowHint")}>
             <button type="button" className="btn" onClick={() => navigate("about")}>
               <Icon name="refresh" className="icon--button" />
