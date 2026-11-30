@@ -118,7 +118,7 @@ The website in [`site/`](site) is served by a Cloudflare Worker. `npm run site` 
 
 ## How it is made
 
-A Rust core does all the work on a single thread: it finds the DAW among the open windows, reads the project from the window title, measures the DAW's audio output, and talks to the Discord client over its local pipe. A React interface shows what the core is doing and can be closed at any time. [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) explains the design, and [docs/RELEASING.md](docs/RELEASING.md) how releases are signed and published.
+A Rust core does all the work on a single thread: it finds the DAW among the open windows, reads the project from the window title, measures the DAW's audio output, and talks to the Discord client over its local pipe. A React interface shows what the core is doing and can be closed at any time. [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) explains the design.
 
 ## Licence and support
 

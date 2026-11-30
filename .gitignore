@@ -29,3 +29,16 @@ release/
 
 # Wrangler local dev state (run `npx wrangler dev`)
 .wrangler/
+
+# Design-time mockups and the tooling that renders them; the app and the site
+# never read these (design/icons.json and design/daw-sources/ stay tracked).
+prototypes/
+design/proto/
+design/build.mjs
+design/contrast.mjs
+
+# Internal release runbook; the workflow file itself documents the essentials.
+docs/RELEASING.md
+
+# Editor settings.
+.vscode/

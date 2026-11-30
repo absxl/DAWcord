@@ -2,7 +2,7 @@ name: Release
 
 # A tag named v<version> builds, signs and publishes that version. The tag has to match the
 # version in Cargo.toml, tauri.conf.json and package.json, and the version needs a section in
-# CHANGELOG.md: that section becomes the release notes. docs/RELEASING.md has the whole process.
+# CHANGELOG.md: that section becomes the release notes.
 
 on:
   push:
@@ -41,7 +41,7 @@ jobs:
       - name: Build, sign and bundle
         shell: bash
         env:
-          # Both are repository secrets; docs/RELEASING.md explains what goes in them.
+          # Both are repository secrets.
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         run: npm run tauri build
