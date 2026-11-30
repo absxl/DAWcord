@@ -6,7 +6,7 @@ use std::collections::BTreeMap;
 
 use crate::daw;
 
-pub const SCHEMA_VERSION: u32 = 1;
+pub const SCHEMA_VERSION: u32 = 2;
 pub const DEFAULT_DISCORD_CLIENT_ID: &str = "1486292534002188350";
 pub const DEFAULT_HOTKEY: &str = "Ctrl+Shift+F";
 pub const DEFAULT_STATUS: &str = "Mixing";
@@ -177,7 +177,11 @@ impl Default for Presence {
             large_image: String::new(),
             small_image_playing: "icon_play".to_string(),
             small_image_idle: "icon_pause".to_string(),
-            buttons: Vec::new(),
+            // One button home, to the project's own site, until the user changes it.
+            buttons: vec![Button {
+                label: "DAWcord Website".to_string(),
+                url: crate::links::WEBSITE.to_string(),
+            }],
             auto_idle_minutes: 3,
         }
     }

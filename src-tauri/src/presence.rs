@@ -240,7 +240,9 @@ mod tests {
         assert_eq!(activity.large_text, "FL Studio");
         assert_eq!(activity.small_image, "icon_play");
         assert_eq!(activity.small_text, "Mixing");
-        assert!(activity.buttons.is_empty());
+        // The only default button leads to the project's website.
+        assert_eq!(activity.buttons.len(), 1);
+        assert_eq!(activity.buttons[0].url, crate::links::WEBSITE);
     }
 
     #[test]
@@ -341,7 +343,10 @@ mod tests {
 
         let idle = to_wire(&build(&input(&settings, &daw(), false)));
         assert!(idle.get("timestamps").is_none());
-        assert!(to_wire(&build(&input(&Settings::default(), &daw(), true)))
+        // No buttons configured, no buttons on the wire.
+        let mut none = Settings::default();
+        none.presence.buttons.clear();
+        assert!(to_wire(&build(&input(&none, &daw(), true)))
             .get("buttons")
             .is_none());
     }

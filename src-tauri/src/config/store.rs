@@ -20,8 +20,25 @@ pub struct LoadReport {
     pub corrupt_file: Option<String>,
     /// Settings imported from the old FL Discord RPC.
     pub legacy: Option<legacy::LegacyImport>,
+    /// An older settings file was brought up to date.
+    pub migrated: bool,
     /// The folder could not be written; changes last for this session only.
     pub read_only: bool,
+}
+
+/// Brings a settings file from an older build up to date. `schema_version` still holds the
+/// value the file was written with, because `normalize` runs after this. Each step runs once:
+/// the file is saved again with the current version.
+fn migrate(settings: &mut Settings, report: &mut LoadReport) {
+    if settings.schema_version < 2 && settings.presence.buttons.is_empty() {
+        // 2.0 shipped with no buttons, so an empty list means "never chosen": it becomes the
+        // default website button. Deleting it afterwards stays deleted, version 2 or not.
+        settings.presence.buttons = crate::config::Presence::default().buttons;
+        tracing::info!("settings: the website button was added to the presence");
+    }
+    if settings.schema_version != super::model::SCHEMA_VERSION {
+        report.migrated = true;
+    }
 }
 
 pub struct SettingsStore {
@@ -37,6 +54,7 @@ impl SettingsStore {
         let settings = match fs::read(&path) {
             Ok(bytes) => match serde_json::from_slice::<Settings>(&bytes) {
                 Ok(mut parsed) => {
+                    migrate(&mut parsed, &mut report);
                     parsed.normalize();
                     parsed
                 }
@@ -71,7 +89,7 @@ impl SettingsStore {
             path,
             inner: Mutex::new(Arc::new(settings.clone())),
         };
-        if report.created || report.corrupt_file.is_some() {
+        if report.created || report.corrupt_file.is_some() || report.migrated {
             if let Err(error) = store.save(&settings) {
                 tracing::error!(%error, "default settings cannot be written; changes last for this session only");
                 report.read_only = true;
@@ -210,6 +228,36 @@ mod tests {
             .contains("🐶"));
         let (reloaded, _) = SettingsStore::load(&paths);
         assert_eq!(reloaded.get().presence.details_template, "🐶 {project}");
+        let _ = fs::remove_dir_all(&paths.data);
+    }
+
+    #[test]
+    fn a_version_one_file_gains_the_website_button_once() {
+        let paths = temp_paths("migrate");
+        let old = r#"{"schemaVersion":1,"presence":{"status":"Mixing","buttons":[]}}"#;
+        fs::write(paths.settings_file(), old).unwrap();
+
+        let (store, report) = SettingsStore::load(&paths);
+        assert!(report.migrated);
+        let buttons = &store.get().presence.buttons;
+        assert_eq!(buttons.len(), 1);
+        assert_eq!(buttons[0].url, crate::links::WEBSITE);
+
+        // Saved as the current version, so the next load touches nothing.
+        let on_disk: Settings =
+            serde_json::from_slice(&fs::read(paths.settings_file()).unwrap()).unwrap();
+        assert_eq!(on_disk.schema_version, super::super::model::SCHEMA_VERSION);
+        let (again, report) = SettingsStore::load(&paths);
+        assert!(!report.migrated);
+        assert_eq!(again.get().presence.buttons, *buttons);
+
+        // A list the user chose themselves is left alone, even an empty one from version 2.
+        store
+            .update(|settings| settings.presence.buttons = Vec::new())
+            .unwrap();
+        let (cleared, report) = SettingsStore::load(&paths);
+        assert!(!report.migrated);
+        assert!(cleared.get().presence.buttons.is_empty());
         let _ = fs::remove_dir_all(&paths.data);
     }
 }
