@@ -9,6 +9,22 @@ release and in the update manifest, so the app shows the same notes as the websi
 
 ## [Unreleased]
 
+## [2.0.1] - 2026-11-30
+
+### Added
+
+- A default button on the Discord card, linking to the DAWcord website. Existing installations
+  get it once on this update; deleting it keeps it deleted.
+- Statistics can be imported again: **Export backup** writes every session as a JSON backup,
+  and **Import backup** adds what the database does not have yet. Importing the same file
+  twice adds nothing, and a backup from another computer merges into yours.
+
+### Fixed
+
+- The window moves again by dragging the top bar, anywhere on it. The drag permission was
+  missing from 2.0.0, so the title bar only looked like one. Double-clicking the bar now
+  maximizes and restores the window, as it should.
+
 ## [2.0.0] - 2026-11-29
 
 DAWcord is the successor of FL Discord RPC, rewritten as a native Windows application.
