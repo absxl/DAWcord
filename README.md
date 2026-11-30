@@ -4,9 +4,9 @@
 
 # DAWcord
 
-**Your studio, on your profile.**
+**Your studio, on the record.**
 
-Show the project you're working on in FL Studio, Ableton Live or Pro Tools as Discord Rich Presence, and keep track of your studio time. Free, open source, and everything stays on your computer.
+DAWcord keeps a record of every session in FL Studio, Ableton Live or Pro Tools — the hours, the projects, the streaks — and shows what you're working on as Discord Rich Presence. Free, open source, and everything stays on your computer.
 
 [![Release](https://img.shields.io/github/v/release/absxl/DAWcord?style=flat-square)](https://github.com/absxl/DAWcord/releases/latest)
 [![Downloads](https://img.shields.io/github/downloads/absxl/DAWcord/total?style=flat-square)](https://github.com/absxl/DAWcord/releases/latest)
@@ -34,9 +34,9 @@ Coming from FL Discord RPC? Your settings are imported on the first start.
 
 | | |
 | --- | --- |
+| <img src="docs/icons/chart.svg" width="22" alt=""> **Session statistics**<br>Time per project, DAW, day and week, each figure next to the period before. Records, the hours you keep, and every session searchable. | <img src="docs/icons/share.svg" width="22" alt=""> **Share cards**<br>A card of your week in your DAW's colours, made on your computer, to save or copy. Nothing is uploaded. |
 | <img src="docs/icons/waveform.svg" width="22" alt=""> **Rich Presence for three DAWs**<br>FL Studio, Ableton Live and Pro Tools are found on their own. When several are open, the one in front is shown. | <img src="docs/icons/palette.svg" width="22" alt=""> **The colours of your DAW**<br>FL Studio orange, Ableton amber, Pro Tools steel blue. In dark, light or OLED. |
 | <img src="docs/icons/sparkle.svg" width="22" alt=""> **Auto mode**<br>Follows the sound your DAW outputs and goes idle after a quiet spell, so the card is right without a click. | <img src="docs/icons/sliders.svg" width="22" alt=""> **Your own words**<br>Eight statuses and three of your own, templates with `{project}`, `{status}` and `{time}`, and up to two buttons. |
-| <img src="docs/icons/chart.svg" width="22" alt=""> **Session statistics**<br>Time per project, DAW, day and week, each figure next to the period before. Records, the hours you keep, and every session searchable. | <img src="docs/icons/share.svg" width="22" alt=""> **Share cards**<br>A card of your week in your DAW's colours, made on your computer, to save or copy. Nothing is uploaded. |
 | <img src="docs/icons/power.svg" width="22" alt=""> **Lives in the tray**<br>Close the window and it keeps running on 33 MB. It comes back with a click or a shortcut you choose, where you left it. | <img src="docs/icons/shield.svg" width="22" alt=""> **Signed updates**<br>From GitHub, Stable or Beta, with the release notes before anything is installed, and a way back. |
 | <img src="docs/icons/keyboard.svg" width="22" alt=""> **Shortcuts that make sense**<br>`Esc` hides the window, `Ctrl+,` opens Settings, `Ctrl+1` to `5` switch pages. | <img src="docs/icons/moon.svg" width="22" alt=""> **Dark, light, OLED**<br>Follow Windows or pick one. OLED is pure black. English and Italian. |
 
@@ -62,6 +62,10 @@ Share the week as a picture or a few lines of text:
 
 ![A share card](docs/screenshots/share-card.png)
 
+## Coming in DAWcord 3.0
+
+In development, with no dates attached: wrapped stories for every month and the year, leaderboards (weekly, monthly and yearly, each also per DAW, global boards opt-in), friends who see that you're in the studio — never the project's name — and an optional public profile page for your figures. Signing in with Discord is optional; the app works signed out exactly as it does today.
+
 ## Install
 
 | | Installer | Portable |
@@ -82,6 +86,9 @@ Only the card, to the Discord app on your own computer, and a request to GitHub 
 
 **Which DAWs does it work with?**
 FL Studio, Ableton Live and Pro Tools today. The project is read from the DAW's window title, so a DAW update that changes the title can break detection until the next DAWcord release. The About page has a report you can paste into an issue.
+
+**Where are my statistics kept?**
+In one file on your computer: `stats.db`, inside DAWcord's data folder, which the Settings page can show you and move. Nothing is uploaded, ever. You can export any period to CSV or JSON, and clearing the statistics in the app empties the file for good.
 
 **Do I need my own Discord application?**
 No. DAWcord ships ready to use. For your own name and artwork on the card, create an application in the [Discord Developer Portal](https://discord.com/developers/applications) and enter its client ID in Settings. The images to upload are in [`docs/discord-assets`](docs/discord-assets).

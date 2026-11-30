@@ -815,14 +815,6 @@ kbd {
   color: var(--fg-3);
 }
 
-.heatmap__months span:nth-child(2) {
-  grid-column: 5;
-}
-
-.heatmap__months span:nth-child(3) {
-  grid-column: 9;
-}
-
 .switch__note {
   margin-top: var(--space-4);
   text-align: center;
@@ -1155,27 +1147,339 @@ kbd {
   color: var(--fg-2);
 }
 
-/* ---- Statistics ------------------------------------------------------------------------------- */
+/* ---- Statistics: the chapter, a working model of the app's page -------------------------------- */
 
-.split--wide {
-  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
-  align-items: start;
+.stat-tools {
+  display: grid;
+  gap: var(--space-3);
+  margin-top: var(--space-5);
 }
 
-.tall {
-  margin: 0;
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 36px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-pill);
+  background: var(--bg-2);
+  color: var(--fg-2);
+  font: inherit;
+  font-size: 15px;
+  font-weight: var(--weight-ui);
+  cursor: pointer;
+  transition:
+    background-color var(--dur-press) var(--ease),
+    border-color var(--dur-press) var(--ease),
+    color var(--dur-press) var(--ease);
+}
+
+.chip img {
+  width: 18px;
+  height: 18px;
+}
+
+.chip:hover {
+  background: var(--bg-3);
+  color: var(--fg-1);
+}
+
+.chip[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: color-mix(in oklab, var(--accent) 14%, var(--bg-2));
+  color: var(--fg-1);
+}
+
+.chip:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* The four figures, each against the period before. */
+.kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-4);
+  margin-top: var(--space-6);
+}
+
+.kpi {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-4);
   border: 1px solid var(--line-strong);
   border-radius: var(--radius-md);
-  box-shadow: var(--shadow);
+  background: var(--surface);
 }
 
-.tall img {
+.kpi__value {
+  overflow: hidden;
+  font-size: clamp(1.7rem, 1.3rem + 0.9vw, 2.1rem);
+  font-weight: var(--weight-strong);
+  letter-spacing: var(--track-display);
+  line-height: 1.2;
+  color: var(--fg-1);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.kpi__delta {
+  overflow: hidden;
+  font-size: 14px;
+  letter-spacing: 0.02em;
+  color: var(--fg-2);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kpi__delta[data-direction="up"] {
+  color: var(--live-text);
+}
+
+.kpi__delta[data-direction="down"] {
+  color: var(--danger-text);
+}
+
+/* The panels: a head strip and a body, as the app draws its racks. */
+.stat-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-5);
+  margin-top: var(--space-5);
+}
+
+.stat-grid > .rack--wide {
+  grid-column: 1 / -1;
+}
+
+.rack {
+  margin: 0;
+  overflow: hidden;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+
+.rack__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: 40px;
+  padding: 0 var(--space-4);
+  border-bottom: 1px solid var(--line);
+  background: var(--well);
+}
+
+.rack__body {
+  padding: var(--space-5);
+}
+
+.rack .bars {
+  height: 140px;
+}
+
+/* Days are wide enough for a gap; a year of weeks is not. */
+.bars--dense {
+  gap: 2px;
+}
+
+/* The hours of the day, midnight to midnight. */
+.hours__bars {
+  display: grid;
+  grid-template-columns: repeat(24, minmax(0, 1fr));
+  align-items: end;
+  gap: 3px;
+  height: 120px;
+}
+
+.hours__bars i {
+  height: 100%;
+  border-radius: 2px 2px 0 0;
+  background: var(--accent-2);
+  opacity: 0.85;
+  transform-origin: 50% 100%;
+  transform: scaleY(var(--h, 0));
+  transition: transform 700ms var(--ease);
+  transition-delay: calc(var(--i, 0) * 12ms);
+}
+
+.hours__bars i[data-empty] {
+  background: var(--bg-3);
+  opacity: 1;
+}
+
+.hours__axis {
+  display: flex;
+  justify-content: space-between;
+  margin-top: var(--space-2);
+  font-size: var(--text-caption);
+  color: var(--fg-3);
+}
+
+/* Records: five figures in a row, each with when or where it happened. */
+.records {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+
+.record {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.record__value {
+  font-size: 22px;
+  font-weight: var(--weight-strong);
+  letter-spacing: var(--track-display);
+  line-height: var(--leading-tight);
+  color: var(--fg-1);
+  font-variant-numeric: tabular-nums;
+}
+
+.record__note {
+  overflow: hidden;
+  font-size: 14px;
+  color: var(--fg-3);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* A row of a bar chart that leads with a name. */
+.bar-row {
+  display: grid;
+  grid-template-columns: minmax(0, 200px) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 30px;
+}
+
+.bar-row__name {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  overflow: hidden;
+  color: var(--fg-1);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bar-row__name img {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  border-radius: 4px;
+}
+
+.bar-row__track {
+  height: 8px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--bg-3);
+  box-shadow: var(--inset-well);
+}
+
+.bar-row__track i {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--accent-2);
+}
+
+.bar-row .num {
+  color: var(--fg-2);
+  font-variant-numeric: tabular-nums;
+}
+
+/* The list of sessions. */
+.sessions__bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+
+.sessions__search {
+  flex: 1;
+  max-width: 320px;
+  min-height: 38px;
+  padding: 0 var(--space-3);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--bg-2);
+  color: var(--fg-1);
+  font: inherit;
+  font-size: 15px;
+}
+
+.sessions__search::placeholder {
+  color: var(--fg-3);
+}
+
+.sessions__search:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.table-wrap {
+  overflow-x: auto;
+}
+
+.table {
   width: 100%;
+  border-collapse: collapse;
 }
 
-.share {
-  margin-top: var(--space-8);
+.table th {
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--line-strong);
+  font-size: var(--text-caption);
+  font-weight: var(--weight-strong);
+  letter-spacing: var(--track-caps);
+  text-transform: uppercase;
+  text-align: left;
+  color: var(--fg-3);
+  white-space: nowrap;
 }
+
+.table td {
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--line);
+  color: var(--fg-2);
+}
+
+.table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.table .num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.table .table__daw {
+  white-space: nowrap;
+}
+
+.table .table__daw img {
+  display: inline-block;
+  width: 18px;
+  height: 18px;
+  margin-right: var(--space-2);
+  vertical-align: -3px;
+  border-radius: 4px;
+}
+
+/* ---- Share ------------------------------------------------------------------------------------ */
 
 .share__card {
   margin: 0 auto;
@@ -1192,6 +1496,467 @@ kbd {
   text-align: center;
   font-size: 15px;
   color: var(--fg-3);
+}
+
+/* ---- Coming in 3.0 ---------------------------------------------------------------------------- */
+
+.tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 12px;
+  border: 1px solid color-mix(in oklab, var(--accent) 45%, var(--line-strong));
+  border-radius: var(--radius-pill);
+  background: var(--accent-wash);
+  color: var(--accent-text);
+  font-size: 13px;
+  font-weight: var(--weight-strong);
+  letter-spacing: var(--track-caps);
+  text-transform: uppercase;
+}
+
+.soon {
+  display: grid;
+  gap: var(--space-9);
+  margin-top: var(--space-7);
+}
+
+.soon__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--space-8);
+  align-items: center;
+}
+
+.soon__row--flip .soon__text {
+  order: 1;
+}
+
+.soon__row--flip .soon__mock {
+  order: 0;
+}
+
+.soon__text h3 {
+  margin: var(--space-4) 0;
+  font-size: clamp(1.5rem, 1.2rem + 1.2vw, 2rem);
+}
+
+.soon__text .lead {
+  font-size: 19px;
+}
+
+.soon__mock {
+  margin: 0;
+  display: grid;
+  gap: var(--space-4);
+  justify-items: center;
+}
+
+.soon__mock .fine {
+  text-align: center;
+}
+
+/* The drawings: small cards in the page's own colours, each aria-hidden, since the text of the
+   row says what they show and every number in them is invented. */
+.mock {
+  width: min(360px, 100%);
+  padding: var(--space-5);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+/* Wrapped: a slide, with the rest of the story waiting behind it. */
+.mock-wrap {
+  position: relative;
+}
+
+.mock-wrap__steps {
+  display: flex;
+  gap: 5px;
+  margin-bottom: var(--space-5);
+}
+
+.mock-wrap__steps i {
+  flex: 1;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--bg-3);
+}
+
+.mock-wrap__steps i.is-done {
+  background: var(--accent);
+}
+
+.mock-wrap__steps i.is-on {
+  background: color-mix(in oklab, var(--accent) 45%, var(--bg-3));
+}
+
+.mock-wrap__slide {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-5);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  background: var(--bg-1);
+  box-shadow: var(--shadow);
+}
+
+/* The next and the previous slide, just visible behind this one. */
+.mock-wrap__slide::before,
+.mock-wrap__slide::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--bg-2);
+}
+
+.mock-wrap__slide::before {
+  transform: rotate(2.2deg) translate(8px, 9px);
+}
+
+.mock-wrap__slide::after {
+  transform: rotate(-2deg) translate(-7px, 12px);
+  background: var(--bg-3);
+}
+
+.mock-wrap__total {
+  font-family: var(--font-brand);
+  font-size: 44px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+  color: var(--fg-1);
+  font-variant-numeric: tabular-nums;
+}
+
+.mock-wrap__row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--line);
+  font-size: 15px;
+}
+
+.mock-wrap__row:first-of-type {
+  margin-top: var(--space-2);
+}
+
+.mock-wrap__row span {
+  color: var(--fg-3);
+}
+
+.mock-wrap__row b {
+  color: var(--fg-1);
+  text-align: right;
+}
+
+.mock-wrap__dots {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  margin-top: var(--space-4);
+}
+
+.mock-wrap__dots i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--bg-4);
+}
+
+.mock-wrap__dots i.is-on {
+  background: var(--accent);
+}
+
+/* Leaderboards: tabs, three rows, the viewer highlighted. */
+.mock-board {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.mock-board__tabs {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: 14px;
+  font-weight: var(--weight-ui);
+  color: var(--fg-3);
+}
+
+.mock-board__tabs span {
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+}
+
+.mock-board__tabs .is-on {
+  background: var(--accent-wash);
+  color: var(--accent-text);
+}
+
+.mock-board__daw {
+  margin-left: auto;
+  border: 1px solid var(--line-strong);
+  color: var(--fg-2);
+}
+
+.mock-board__row {
+  display: grid;
+  grid-template-columns: 1.4em minmax(0, 5em) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  font-size: 15px;
+}
+
+.mock-board__row b {
+  color: var(--fg-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.mock-board__row span {
+  overflow: hidden;
+  color: var(--fg-1);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mock-board__row i {
+  height: 8px;
+  border-radius: 2px;
+  background: var(--accent-2);
+  opacity: 0.75;
+}
+
+.mock-board__row em {
+  color: var(--fg-2);
+  font-style: normal;
+  font-variant-numeric: tabular-nums;
+}
+
+.mock-board__row.is-you {
+  border-color: var(--accent);
+  background: var(--accent-wash);
+}
+
+.mock-board__row.is-you i {
+  background: var(--accent);
+  opacity: 1;
+}
+
+.mock-board__note {
+  font-size: 14px;
+  color: var(--fg-3);
+}
+
+/* Friends: who is in the studio, and what they would let a friend see. */
+.mock-friends {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.mock-friend {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--bg-1);
+}
+
+.mock-friend__avatar {
+  width: 40px;
+  height: 40px;
+  flex: none;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, var(--accent-2), var(--accent));
+}
+
+.mock-friend__avatar--b {
+  background: radial-gradient(circle at 35% 30%, var(--accent), var(--accent-text));
+}
+
+.mock-friend__text {
+  display: grid;
+  gap: 2px;
+  font-size: 15px;
+}
+
+.mock-friend__text b {
+  color: var(--fg-1);
+}
+
+.mock-friend__text span {
+  color: var(--fg-3);
+}
+
+.mock-friend__text span.is-live {
+  color: var(--live-text);
+}
+
+.mock-friend__text span.is-live::before {
+  content: "";
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: var(--live);
+}
+
+/* Profiles: a banner, a name, three figures, and the address to share. */
+.mock-profile {
+  overflow: hidden;
+  padding: 0;
+}
+
+.mock-profile__banner {
+  height: 56px;
+  background: linear-gradient(100deg, var(--accent), var(--accent-2));
+}
+
+.mock-profile__head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: 0 var(--space-5) var(--space-3);
+  margin-top: -22px;
+}
+
+.mock-profile__avatar {
+  width: 52px;
+  height: 52px;
+  flex: none;
+  border: 3px solid var(--surface);
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, var(--accent-2), var(--accent));
+}
+
+.mock-profile__name {
+  display: grid;
+  margin-top: 22px;
+  font-size: 15px;
+}
+
+.mock-profile__name b {
+  color: var(--fg-1);
+}
+
+.mock-profile__name span {
+  color: var(--fg-3);
+}
+
+.mock-profile__stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-3);
+  padding: 0 var(--space-5) var(--space-4);
+}
+
+.mock-profile__stats div {
+  display: grid;
+  gap: 1px;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+}
+
+.mock-profile__stats b {
+  color: var(--fg-1);
+  font-size: 15px;
+  white-space: nowrap;
+}
+
+.mock-profile__stats span {
+  color: var(--fg-3);
+  font-size: 13px;
+}
+
+.mock-profile__link {
+  margin: 0 var(--space-5) var(--space-5);
+  padding: var(--space-2) var(--space-3);
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--radius-sm);
+  color: var(--accent-text);
+  font-family: var(--font-mono);
+  font-size: 14px;
+  text-align: center;
+}
+
+.soon__also {
+  max-width: 640px;
+  margin-top: var(--space-8);
+  padding-top: var(--space-5);
+  border-top: 1px solid var(--line);
+}
+
+/* ---- The chapter and the drawings, on narrow screens ------------------------------------------ */
+
+@media (max-width: 960px) {
+  .kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .stat-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .records {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .soon {
+    gap: var(--space-8);
+  }
+
+  .soon__row,
+  .soon__row--flip {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-6);
+  }
+
+  /* The text leads again when the row stacks. */
+  .soon__row--flip .soon__text {
+    order: 0;
+  }
+
+  .soon__row--flip .soon__mock {
+    order: 1;
+  }
+}
+
+@media (max-width: 620px) {
+  .records {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .bar-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .bar-row__track {
+    grid-column: 1 / -1;
+  }
+
+  .kpis {
+    gap: var(--space-3);
+  }
+}
+
+@media (max-width: 400px) {
+  .kpis {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 /* ---- Download --------------------------------------------------------------------------------- */

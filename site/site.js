@@ -80,6 +80,40 @@ const WEEKS = {
   },
 };
 
+// ---- The example calendar -----------------------------------------------------------------------
+
+const DAY = 86400;
+const TODAY = Math.floor(Date.now() / 1000 / DAY) * DAY; // a midnight, near enough for an example
+const fmtDay = (ts) => new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short" }).format(new Date(ts * 1000));
+const fmtShort = (ts) => new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short" }).format(new Date(ts * 1000));
+const fmtTime = (ts) => new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit" }).format(new Date(ts * 1000));
+const hmin = (minutes) => {
+  const h = Math.floor(minutes / 60);
+  const m = Math.round(minutes % 60);
+  if (!h) return `${m}m`;
+  return m ? `${h}h ${String(m).padStart(2, "0")}m` : `${h}h`;
+};
+
+// The twelve columns of a heatmap are weeks; a month's label sits under the column where it begins.
+function heatMonths(container) {
+  if (!container) return;
+  container.innerHTML = "";
+  const now = new Date();
+  const monday = new Date(now);
+  monday.setDate(now.getDate() - ((now.getDay() + 6) % 7));
+  let last = -1;
+  for (let week = 0; week < 12; week++) {
+    const day = new Date(monday);
+    day.setDate(monday.getDate() + week * 7);
+    if (day.getMonth() === last) continue;
+    last = day.getMonth();
+    const span = document.createElement("span");
+    span.style.gridColumn = String(week + 1);
+    span.textContent = day.toLocaleDateString("en-GB", { month: "short" });
+    container.append(span);
+  }
+}
+
 // ---- Numbers that count --------------------------------------------------------------------------
 
 // Where each number has got to, and the frame that is moving it.
@@ -332,6 +366,11 @@ window.addEventListener("resize", () => movePill(pressed()));
 // first, so the pill is placed again once the fonts are in.
 document.fonts.ready.then(() => movePill(pressed()));
 
+// The example week is anchored to today, so its labels follow the calendar.
+const heroFrom = document.querySelector("[data-week-from]");
+if (heroFrom) heroFrom.textContent = fmtDay(TODAY - 6 * DAY);
+heatMonths(document.querySelector("[data-heat-months]"));
+
 // The board starts empty and fills in as the hero arrives. Without motion it is simply there.
 if (fields.size) {
   const weekNow = () => WEEKS[pressed().dataset.daw] ?? WEEKS.fl_studio;
@@ -345,6 +384,400 @@ if (fields.size) {
     setTimeout(() => showWeek(weekNow()), 250);
   }
 }
+
+// ---- The statistics chapter: the Stats page, working on an example ---------------------------------
+
+(() => {
+  const section = document.getElementById("statistics");
+  if (!section) return;
+
+  // Three example studios, each with its habits: how much, how often it rests, when in the day it
+  // works, and the projects it goes back to. A seeded generator, so every visit sees the same
+  // numbers; nothing here is measured, it is all invented.
+  const DAW_LIST = [
+    {
+      name: "FL Studio",
+      icon: "img/daw/fl_studio.png",
+      weight: 1,
+      quiet: 0.16,
+      seed: 11,
+      window: [19, 24],
+      projects: [["Houdini.flp", 12], ["Midnight EP", 9], ["Sunset Groove", 6], ["Analog Dreams", 4], ["Rework v2", 3]],
+    },
+    {
+      name: "Ableton Live",
+      icon: "img/daw/ableton_live.png",
+      weight: 0.72,
+      quiet: 0.24,
+      seed: 23,
+      window: [14, 23],
+      projects: [["Sketch.als", 10], ["Field Notes", 7], ["Loop Study", 5], ["Basement Tape", 4]],
+    },
+    {
+      name: "Pro Tools",
+      icon: "img/daw/pro_tools.png",
+      weight: 0.5,
+      quiet: 0.3,
+      seed: 37,
+      window: [9, 14],
+      projects: [["Session.ptx", 10], ["Vocal Comp", 7], ["Drum Edit", 5], ["Mix Prep", 3]],
+    },
+  ];
+
+  const prng = (seed) => () => {
+    seed |= 0;
+    seed = (seed + 0x6d2b79f5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+
+  // A little over two years of days, so that a year and the year before it are both there.
+  const SPAN_DAYS = 760;
+  const SHAPE = [0.45, 0.95, 1.0, 0.9, 1.05, 1.25, 1.0]; // a day's own weight, Sunday first
+  const sessions = [];
+  for (const [index, daw] of DAW_LIST.entries()) {
+    const rnd = prng(daw.seed);
+    const bag = daw.projects.flatMap(([name, weight]) => Array(weight).fill(name));
+    for (let back = SPAN_DAYS - 1; back >= 0; back--) {
+      const day = new Date((TODAY - back * DAY) * 1000);
+      const growth = 0.55 + 0.5 * ((SPAN_DAYS - back) / SPAN_DAYS);
+      const weight = SHAPE[day.getDay()] * growth * (0.5 + rnd()) * daw.weight;
+      if (rnd() < daw.quiet || weight < 0.5) continue;
+      const minutes = Math.round(40 + weight * 95);
+      const count = minutes > 150 ? 2 + Math.floor(rnd() * 3) : minutes > 70 ? 1 + Math.floor(rnd() * 2) : 1;
+      const [from, to] = daw.window;
+      for (let at = 0; at < count; at++) {
+        sessions.push({
+          ts: TODAY - back * DAY + Math.floor((from + rnd() * (to - from)) * 3600),
+          daw: index,
+          project: bag[Math.floor(rnd() * bag.length)],
+          minutes: Math.max(15, Math.round((minutes / count) * (0.7 + rnd() * 0.6))),
+          playing: 0.75 + rnd() * 0.2,
+        });
+      }
+    }
+  }
+  sessions.sort((a, b) => a.ts - b.ts);
+
+  // Everything in [today - back - span + 1, today - back], through the DAW filter.
+  const collect = (back, span, daw) => {
+    const lo = TODAY - (back + span) * DAY + DAY;
+    const hi = TODAY - back * DAY + DAY;
+    const out = { total: 0, active: 0, sessions: [], hours: Array(24).fill(0), days: new Map(), projects: new Map() };
+    for (const s of sessions) {
+      if (s.ts < lo || s.ts >= hi || (daw >= 0 && s.daw !== daw)) continue;
+      out.total += s.minutes;
+      out.active += Math.round(s.minutes * s.playing);
+      out.sessions.push(s);
+      out.hours[Math.floor((s.ts % DAY) / 3600)] += s.minutes;
+      const key = Math.floor(s.ts / DAY);
+      out.days.set(key, (out.days.get(key) ?? 0) + s.minutes);
+      out.projects.set(s.project, (out.projects.get(s.project) ?? 0) + s.minutes);
+    }
+    return out;
+  };
+
+  // As the app words it: each figure against the period before.
+  const changeLine = (now, before) => {
+    if (!before) return { text: "Nothing in the period before", dir: "flat" };
+    const pct = Math.round(((now - before) / before) * 100);
+    if (!pct) return { text: "Same as the period before", dir: "flat" };
+    return { text: `${pct > 0 ? "+" : "−"}${Math.abs(pct)}% vs. the period before`, dir: pct > 0 ? "up" : "down" };
+  };
+
+  const daysLabel = (n) => (n === 1 ? "1 day" : `${n} days`);
+  const hourLabel = (at) => `${String(at).padStart(2, "0")}:00`;
+  const level = (minutes) => (minutes < 1 ? 0 : minutes < 45 ? 1 : minutes < 90 ? 2 : minutes < 150 ? 3 : 4);
+  const todayKey = Math.floor(TODAY / DAY);
+  const streakBack = (days) => {
+    let key = todayKey;
+    if (!days.get(key)) key -= 1; // today may not have started yet
+    let n = 0;
+    while (days.get(key)) {
+      n += 1;
+      key -= 1;
+    }
+    return n;
+  };
+  const streakLongest = (days, span) => {
+    let best = 0;
+    let run = 0;
+    for (let key = todayKey - span + 1; key <= todayKey; key++) {
+      if (days.get(key)) {
+        run += 1;
+        if (run > best) best = run;
+      } else run = 0;
+    }
+    return best;
+  };
+
+  const bars = section.querySelector("[data-stat-bars]");
+  const barsNote = section.querySelector("[data-bars-note]");
+  const barsFrom = section.querySelector("[data-bars-from]");
+  const heat = section.querySelector("[data-heat2]");
+  const hours = section.querySelector("[data-hours]");
+  const kpis = new Map([...section.querySelectorAll("[data-kpi]")].map((node) => [node.dataset.kpi, node]));
+  const deltas = new Map([...section.querySelectorAll("[data-kpi-delta]")].map((node) => [node.dataset.kpiDelta, node]));
+  const records = new Map([...section.querySelectorAll("[data-record]")].map((node) => [node.dataset.record, node]));
+  const recordNotes = new Map([...section.querySelectorAll("[data-record-note]")].map((node) => [node.dataset.recordNote, node]));
+  const projectsBody = section.querySelector("[data-projects]");
+  const dawsBody = section.querySelector("[data-daw-rows]");
+  const sessionsBody = section.querySelector("[data-sessions]");
+  const sessionsNote = section.querySelector("[data-sessions-note]");
+  const search = section.querySelector("[data-sessions-search]");
+
+  heatMonths(section.querySelector("[data-heat2-months]"));
+
+  // Built once, then only moved: twelve weeks of days, and the day's twenty-four hours.
+  if (heat) {
+    for (let at = 0; at < 84; at++) {
+      const cell = document.createElement("i");
+      cell.style.setProperty("--i", String(at));
+      heat.append(cell);
+    }
+  }
+  if (hours) {
+    for (let at = 0; at < 24; at++) {
+      const column = document.createElement("i");
+      column.style.setProperty("--i", String(at));
+      hours.append(column);
+    }
+  }
+
+  const setKpi = (name, to, write, change) => {
+    const value = kpis.get(name);
+    if (value) count(value, to, (v) => write(value, v), 900);
+    const delta = deltas.get(name);
+    if (delta) {
+      delta.textContent = change.text;
+      delta.dataset.direction = change.dir;
+    }
+  };
+
+  const setRecord = (name, value, note) => {
+    const node = records.get(name);
+    if (node) node.textContent = value;
+    const noteNode = recordNotes.get(name);
+    if (noteNode) noteNode.textContent = note;
+  };
+
+  // The bars rise from nothing each time: created at zero, then set a frame later.
+  const grow = (values, dense, from) => {
+    if (!bars) return;
+    const best = Math.max(...values);
+    bars.innerHTML = "";
+    bars.classList.toggle("bars--dense", dense);
+    const nodes = values.map((minutes, index) => {
+      const bar = document.createElement("i");
+      bar.style.setProperty("--h", "0");
+      bar.style.setProperty("--i", String(Math.min(index, 14)));
+      bars.append(bar);
+      return { bar, share: best ? Math.max(minutes / best, 0.02) : 0.02 };
+    });
+    const run = () => {
+      for (const { bar, share } of nodes) bar.style.setProperty("--h", String(share));
+    };
+    if (REDUCED) run();
+    else requestAnimationFrame(() => requestAnimationFrame(run));
+    if (barsNote) barsNote.textContent = best ? `${values.length} bars, the longest ${hmin(best)}` : "No time in this period yet.";
+    if (barsFrom) barsFrom.textContent = from;
+    bars.setAttribute("aria-label", best ? `${values.length} bars of minutes in the studio, the longest ${hmin(best)}` : "No sessions in this period");
+  };
+
+  const rows = (body, entries) => {
+    if (!body) return;
+    body.innerHTML = "";
+    if (!entries.length) {
+      const empty = document.createElement("p");
+      empty.className = "fine";
+      empty.textContent = "No time in this period yet.";
+      body.append(empty);
+      return;
+    }
+    const top = entries[0][1];
+    for (const [label, minutes, icon] of entries) {
+      const row = document.createElement("div");
+      row.className = "bar-row";
+      const name = document.createElement("span");
+      name.className = "bar-row__name";
+      if (icon) {
+        const img = document.createElement("img");
+        img.src = icon;
+        img.alt = "";
+        img.width = 20;
+        img.height = 20;
+        name.append(img);
+      }
+      name.append(document.createTextNode(label));
+      const track = document.createElement("span");
+      track.className = "bar-row__track";
+      track.setAttribute("aria-hidden", "true");
+      const fill = document.createElement("i");
+      fill.style.width = top ? `${Math.max(3, Math.round((minutes / top) * 100))}%` : "0";
+      track.append(fill);
+      const num = document.createElement("span");
+      num.className = "num";
+      num.textContent = hmin(minutes);
+      row.append(name, track, num);
+      body.append(row);
+    }
+  };
+
+  let current = null;
+  const renderList = () => {
+    if (!sessionsBody || !current) return;
+    const query = (search?.value ?? "").trim().toLowerCase();
+    const all = [...current.sessions].reverse();
+    const hits = query ? all.filter((s) => s.project.toLowerCase().includes(query)) : all;
+    const shown = hits.slice(0, 8);
+    sessionsBody.innerHTML = "";
+    for (const s of shown) {
+      const tr = document.createElement("tr");
+      const project = document.createElement("td");
+      project.textContent = s.project;
+      const daw = document.createElement("td");
+      daw.className = "table__daw";
+      const img = document.createElement("img");
+      img.src = DAW_LIST[s.daw].icon;
+      img.alt = "";
+      img.width = 18;
+      img.height = 18;
+      daw.append(img, document.createTextNode(DAW_LIST[s.daw].name));
+      const started = document.createElement("td");
+      started.textContent = `${fmtDay(s.ts)}, ${fmtTime(s.ts)}`;
+      const duration = document.createElement("td");
+      duration.className = "num";
+      duration.textContent = hmin(s.minutes);
+      tr.append(project, daw, started, duration);
+      sessionsBody.append(tr);
+    }
+    if (!shown.length) {
+      const tr = document.createElement("tr");
+      const td = document.createElement("td");
+      td.colSpan = 4;
+      td.textContent = "No session matches.";
+      tr.append(td);
+      sessionsBody.append(tr);
+    }
+    if (sessionsNote) {
+      sessionsNote.textContent = query
+        ? `${shown.length} of ${all.length} match “${search.value.trim()}”`
+        : `${shown.length} of ${all.length} sessions`;
+    }
+  };
+
+  const state = { range: 7, daw: -1 };
+  const render = () => {
+    const { range, daw } = state;
+    const cur = collect(0, range, daw);
+    const prev = collect(range, range, daw);
+    current = cur;
+
+    setKpi("total", cur.total, (node, v) => { node.textContent = hmin(v); }, changeLine(cur.total, prev.total));
+    setKpi("active", cur.active, (node, v) => { node.textContent = hmin(v); }, changeLine(cur.active, prev.active));
+    setKpi("sessions", cur.sessions.length, (node, v) => { node.textContent = String(Math.round(v)); }, changeLine(cur.sessions.length, prev.sessions.length));
+    setKpi("projects", cur.projects.size, (node, v) => { node.textContent = String(Math.round(v)); }, changeLine(cur.projects.size, prev.projects.size));
+
+    // One bar per day; a year becomes fifty-two weeks.
+    const weekly = range > 120;
+    let values;
+    let from;
+    if (weekly) {
+      values = Array(52).fill(0);
+      for (const [key, minutes] of cur.days) values[Math.min(51, Math.floor((todayKey - key) / 7))] += minutes;
+      from = new Intl.DateTimeFormat("en-GB", { month: "short", year: "numeric" }).format(new Date((TODAY - 51 * 7 * DAY) * 1000));
+    } else {
+      values = [];
+      for (let back = range - 1; back >= 0; back--) values.push(cur.days.get(todayKey - back) ?? 0);
+      from = fmtShort(TODAY - (range - 1) * DAY);
+    }
+    grow(values, weekly, from);
+
+    // The heatmap is always the last twelve weeks, aligned to the weekdays and through the same
+    // DAW filter. The days after today, in this week's column, are simply empty.
+    if (heat) {
+      const dow = (new Date(TODAY * 1000).getDay() + 6) % 7;
+      const weeks = collect(0, 84 + dow, daw);
+      const first = todayKey - 11 * 7 - dow;
+      [...heat.children].forEach((cell, at) => {
+        const key = first + Math.floor(at / 7) * 7 + (at % 7);
+        const lit = level(weeks.days.get(key) ?? 0);
+        if (lit) cell.dataset.level = String(lit);
+        else delete cell.dataset.level;
+        if (key === todayKey) cell.dataset.today = "";
+        else delete cell.dataset.today;
+      });
+    }
+
+    if (hours) {
+      const top = Math.max(1, ...cur.hours);
+      [...hours.children].forEach((column, at) => {
+        const minutes = cur.hours[at];
+        column.style.setProperty("--h", minutes ? String(Math.max(0.04, minutes / top)) : "0.015");
+        if (minutes) delete column.dataset.empty;
+        else column.dataset.empty = "";
+      });
+    }
+
+    const longestDay = [...cur.days.entries()].sort((a, b) => b[1] - a[1])[0];
+    const longestSession = [...cur.sessions].sort((a, b) => b.minutes - a.minutes)[0];
+    const busiest = cur.hours.indexOf(Math.max(...cur.hours));
+    setRecord("streak", daysLabel(streakBack(cur.days)), "");
+    setRecord("longestStreak", daysLabel(streakLongest(cur.days, range)), "");
+    setRecord("longestDay", hmin(longestDay?.[1] ?? 0), longestDay ? fmtDay(longestDay[0] * DAY) : "—");
+    setRecord("longestSession", hmin(longestSession?.minutes ?? 0), longestSession?.project ?? "—");
+    setRecord("busiestHour", hourLabel(busiest), `${hourLabel(busiest)} to ${hourLabel((busiest + 1) % 24)}`);
+
+    rows(
+      projectsBody,
+      [...cur.projects.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5).map(([name, minutes]) => [name, minutes]),
+    );
+    const perDaw = [0, 0, 0];
+    for (const s of cur.sessions) perDaw[s.daw] += s.minutes;
+    rows(dawsBody, DAW_LIST.map((d, i) => [d.name, perDaw[i], d.icon]).filter(([, minutes]) => minutes > 0));
+
+    renderList();
+  };
+
+  for (const chip of section.querySelectorAll("[data-range]")) {
+    chip.addEventListener("click", () => {
+      state.range = Number(chip.dataset.range);
+      for (const other of section.querySelectorAll("[data-range]")) other.setAttribute("aria-pressed", String(other === chip));
+      render();
+    });
+  }
+  for (const chip of section.querySelectorAll("[data-daw-filter]")) {
+    chip.addEventListener("click", () => {
+      const value = chip.dataset.dawFilter;
+      state.daw = value === "all" ? -1 : Number(value);
+      for (const other of section.querySelectorAll("[data-daw-filter]")) other.setAttribute("aria-pressed", String(other === chip));
+      render();
+    });
+  }
+  search?.addEventListener("input", renderList);
+
+  // Nothing counts until the chapter is on screen. Without motion, it is simply there.
+  let drawn = false;
+  const draw = () => {
+    if (drawn) return;
+    drawn = true;
+    render();
+  };
+  if (REDUCED || !("IntersectionObserver" in window)) draw();
+  else {
+    const seen = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          seen.disconnect();
+          draw();
+        }
+      },
+      { threshold: 0.1 },
+    );
+    seen.observe(section);
+  }
+})();
 
 // ---- The glide -----------------------------------------------------------------------------------
 
