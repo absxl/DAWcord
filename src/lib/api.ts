@@ -8,6 +8,7 @@ import type {
   DawSettings,
   Discord,
   General,
+  ImportReport,
   Presence,
   Settings,
   Snapshot,
@@ -49,6 +50,8 @@ export const api = {
   sessions: (query: { text?: string | null; daw?: string | null; sort: SessionSort; limit: number; offset: number }) => invoke<SessionsPage>("get_sessions", { query }),
   clearStats: () => invoke<void>("clear_stats"),
   exportStats: (format: "csv" | "json", rangeDays: number) => invoke<string | null>("export_stats", { format, rangeDays }),
+  /** Asks which statistics backup to read in, then merges its sessions. */
+  importStats: () => invoke<ImportReport | null>("import_stats"),
   diagnostics: (query: string | null) => invoke<Diagnostics>("get_diagnostics", { query }),
   /** Asks where to save and writes a PNG given as a data URL. */
   saveImage: (fileName: string, dataUrl: string) => invoke<string | null>("save_image", { fileName, dataUrl }),

@@ -225,19 +225,52 @@ fn export_stats_to_file(
         .stats
         .as_ref()
         .ok_or_else(|| "statistics are off".to_string())?;
+    // CSV covers the chosen range, for a spreadsheet. JSON is the backup of every session,
+    // the file the import reads back.
     let contents = if format == "csv" {
         db.export_csv(range_days)
             .map_err(|error| error.to_string())?
     } else {
-        serde_json::to_string_pretty(
-            &db.summary(range_days, None)
-                .map_err(|error| error.to_string())?,
-        )
-        .map_err(|error| error.to_string())?
+        db.export_json().map_err(|error| error.to_string())?
     };
     std::fs::write(&path, contents).map_err(|error| format!("{}: {error}", path.display()))?;
     tracing::info!("statistics exported to {}", path.display());
     Ok(Some(path.to_string_lossy().into_owned()))
+}
+
+/// Reads a statistics backup and adds its sessions to the database. Returns what was added and
+/// what was left out, or None when the dialog was cancelled. Async so the blocking open dialog
+/// never runs on the main thread.
+#[tauri::command]
+pub async fn import_stats(app: AppHandle) -> Result<Option<crate::stats::ImportReport>, String> {
+    let picked = app
+        .dialog()
+        .file()
+        .add_filter("JSON", &["json"])
+        .blocking_pick_file();
+    let Some(path) = picked
+        .as_ref()
+        .and_then(|file| file.as_path())
+        .map(Path::to_path_buf)
+    else {
+        return Ok(None);
+    };
+    let contents =
+        std::fs::read_to_string(&path).map_err(|error| format!("{}: {error}", path.display()))?;
+
+    let state = app.state::<App>();
+    let db = state
+        .stats
+        .as_ref()
+        .ok_or_else(|| "statistics are off".to_string())?;
+    let report = db.import_json(&contents)?;
+    tracing::info!(
+        "statistics imported from {}: {} added, {} left out",
+        path.display(),
+        report.imported,
+        report.skipped
+    );
+    Ok(Some(report))
 }
 
 #[derive(Serialize)]

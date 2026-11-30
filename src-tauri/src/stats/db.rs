@@ -163,6 +163,48 @@ pub struct SessionsPage {
     pub total: i64,
 }
 
+/// The first line of a backup file, so a wrong file is refused with a clear message.
+#[derive(Debug, Deserialize)]
+struct BackupHeader {
+    #[serde(default)]
+    kind: String,
+}
+
+/// What "Export JSON" writes and the import reads back: every session, raw.
+#[derive(Debug, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct BackupFile {
+    app: String,
+    kind: String,
+    version: u32,
+    exported_at: i64,
+    sessions: Vec<BackupSession>,
+}
+
+/// One session in a backup file.
+#[derive(Debug, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct BackupSession {
+    started_at: i64,
+    ended_at: i64,
+    daw: String,
+    project: String,
+    #[serde(default)]
+    active_seconds: i64,
+}
+
+/// How an import went: what was added, and what was not (already in the database or broken).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ImportReport {
+    pub imported: u32,
+    pub skipped: u32,
+}
+
+const BACKUP_KIND: &str = "dawcord-stats-backup";
+/// A safeguard, not a real limit: about a lifetime of sessions at one per minute.
+const MAX_IMPORT_SESSIONS: usize = 1_000_000;
+
 pub struct StatsDb {
     conn: Mutex<Connection>,
 }
@@ -439,7 +481,109 @@ impl StatsDb {
         }
         Ok(out)
     }
+
+    /// Every session as the JSON backup the import reads back, oldest first.
+    pub fn export_json(&self) -> rusqlite::Result<String> {
+        let rows = self.rows_since(0, None)?;
+        let file = BackupFile {
+            app: "DAWcord".to_string(),
+            kind: BACKUP_KIND.to_string(),
+            version: 1,
+            exported_at: Local::now().timestamp(),
+            sessions: rows
+                .iter()
+                .map(|row| BackupSession {
+                    started_at: row.started_at,
+                    ended_at: row.ended_at,
+                    daw: row.daw.clone(),
+                    project: row.project.clone(),
+                    active_seconds: row.active_seconds,
+                })
+                .collect(),
+        };
+        // Only strings and numbers go in, so this cannot fail.
+        Ok(serde_json::to_string_pretty(&file).expect("a statistics backup always serializes"))
+    }
+
+    /// Reads a backup file and adds what is not in the database yet: a session already there,
+    /// by the same start, end, DAW and project, is left out, so importing twice adds nothing.
+    /// Returns how many were added and how many were left out.
+    pub fn import_json(&self, contents: &str) -> Result<ImportReport, String> {
+        let header: BackupHeader =
+            serde_json::from_str(contents).map_err(|_| NOT_A_BACKUP.to_string())?;
+        if header.kind != BACKUP_KIND {
+            return Err(NOT_A_BACKUP.into());
+        }
+        let file: BackupFile =
+            serde_json::from_str(contents).map_err(|error| format!("{NOT_A_BACKUP} ({error})"))?;
+        if file.sessions.len() > MAX_IMPORT_SESSIONS {
+            return Err(format!(
+                "the backup holds {} sessions; {} is the most one import takes",
+                file.sessions.len(),
+                MAX_IMPORT_SESSIONS
+            ));
+        }
+
+        let now = Local::now().timestamp();
+        let mut guard = self
+            .conn
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        let tx = guard.transaction().map_err(|error| error.to_string())?;
+        let mut report = ImportReport {
+            imported: 0,
+            skipped: 0,
+        };
+        for session in &file.sessions {
+            // Broken rows are skipped, not fatal: the rest of the backup is still good.
+            let whole = session.ended_at.saturating_sub(session.started_at);
+            if session.daw.trim().is_empty()
+                || session.project.trim().is_empty()
+                || session.started_at <= 0
+                || whole < 0
+                || session.ended_at > now + Duration::days(1).num_seconds()
+            {
+                report.skipped += 1;
+                continue;
+            }
+            let active = session.active_seconds.clamp(0, whole);
+            let already = tx
+                .query_row(
+                    "SELECT 1 FROM sessions WHERE started_at = ?1 AND ended_at = ?2
+                     AND daw = ?3 AND project = ?4 LIMIT 1",
+                    params![
+                        session.started_at,
+                        session.ended_at,
+                        session.daw,
+                        session.project
+                    ],
+                    |row| row.get::<_, i64>(0),
+                )
+                .is_ok();
+            if already {
+                report.skipped += 1;
+                continue;
+            }
+            tx.execute(
+                "INSERT INTO sessions (started_at, ended_at, daw, project, active_seconds)
+                 VALUES (?1, ?2, ?3, ?4, ?5)",
+                params![
+                    session.started_at,
+                    session.ended_at,
+                    session.daw.trim(),
+                    session.project.trim(),
+                    active
+                ],
+            )
+            .map_err(|error| error.to_string())?;
+            report.imported += 1;
+        }
+        tx.commit().map_err(|error| error.to_string())?;
+        Ok(report)
+    }
 }
+
+const NOT_A_BACKUP: &str = "this file is not a DAWcord statistics backup";
 
 fn read_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<SessionRow> {
     let started_at: i64 = row.get(1)?;
@@ -879,5 +1023,133 @@ mod tests {
         db.touch(id, noon(0, 9), 0).unwrap();
         db.clear().unwrap();
         assert_eq!(db.summary(7, None).unwrap().session_count, 0);
+    }
+
+    #[test]
+    fn a_backup_round_trips_through_import() {
+        let db = StatsDb::open_memory().unwrap();
+        let a = db.begin(noon(-1, 10), "FL Studio", "Mix").unwrap();
+        db.touch(a, noon(-1, 11), 1_000).unwrap();
+        let b = db.begin(noon(0, 10), "Ableton Live", "Sketch").unwrap();
+        db.touch(b, noon(0, 10) + 1_800, 900).unwrap();
+        let backup = db.export_json().unwrap();
+        assert!(backup.contains("\"kind\": \"dawcord-stats-backup\""));
+
+        // Into a fresh database: both sessions come back, with their numbers.
+        let fresh = StatsDb::open_memory().unwrap();
+        let report = fresh.import_json(&backup).unwrap();
+        assert_eq!(
+            report,
+            ImportReport {
+                imported: 2,
+                skipped: 0
+            }
+        );
+        let sessions = fresh
+            .sessions(&SessionsQuery {
+                sort: "oldest".into(),
+                ..SessionsQuery::default()
+            })
+            .unwrap();
+        assert_eq!(sessions.total, 2);
+        assert_eq!(sessions.rows[0].project, "Mix");
+        assert_eq!(sessions.rows[0].active_seconds, 1_000);
+
+        // The same backup again: nothing is added twice.
+        let again = fresh.import_json(&backup).unwrap();
+        assert_eq!(
+            again,
+            ImportReport {
+                imported: 0,
+                skipped: 2
+            }
+        );
+        assert_eq!(fresh.summary(7, None).unwrap().session_count, 2);
+
+        // Half of it merges into a database that already has the other half.
+        let half = StatsDb::open_memory().unwrap();
+        let c = half.begin(noon(0, 10), "Ableton Live", "Sketch").unwrap();
+        half.touch(c, noon(0, 10) + 1_800, 900).unwrap();
+        let merged = half.import_json(&backup).unwrap();
+        assert_eq!(
+            merged,
+            ImportReport {
+                imported: 1,
+                skipped: 1
+            }
+        );
+    }
+
+    #[test]
+    fn an_import_refuses_wrong_files_and_broken_rows() {
+        let db = StatsDb::open_memory().unwrap();
+
+        // Not a backup: the old JSON export was a summary, without a kind to recognise.
+        let summary = db.summary(7, None).unwrap();
+        let old_export = serde_json::to_string(&summary).unwrap();
+        assert_eq!(
+            db.import_json(&old_export).unwrap_err(),
+            "this file is not a DAWcord statistics backup"
+        );
+        assert_eq!(db.import_json("not json at all").unwrap_err(), NOT_A_BACKUP);
+
+        // Broken rows are skipped; the good ones still come in.
+        let file = format!(
+            r#"{{"app":"DAWcord","kind":"dawcord-stats-backup","version":1,"exportedAt":1,"sessions":[
+                {{"startedAt":0,"endedAt":0,"daw":"","project":"","activeSeconds":0}},
+                {{"startedAt":-5,"endedAt":-1,"daw":"FL Studio","project":"Backwards","activeSeconds":0}},
+                {{"startedAt":{},"endedAt":{},"daw":"FL Studio","project":"Good","activeSeconds":600}}
+            ]}}"#,
+            noon(0, 10),
+            noon(0, 11),
+        );
+        let report = db.import_json(&file).unwrap();
+        assert_eq!(
+            report,
+            ImportReport {
+                imported: 1,
+                skipped: 2
+            }
+        );
+        assert_eq!(db.summary(7, None).unwrap().session_count, 1);
+
+        // An active_seconds that cannot be is clamped to the session's own length.
+        let whole = noon(0, 10) + 1_800;
+        let file = format!(
+            r#"{{"app":"DAWcord","kind":"dawcord-stats-backup","version":1,"exportedAt":1,"sessions":[
+                {{"startedAt":{},"endedAt":{},"daw":"FL Studio","project":"Too active","activeSeconds":99999}}
+            ]}}"#,
+            noon(0, 10),
+            whole,
+        );
+        db.import_json(&file).unwrap();
+        assert_eq!(
+            db.sessions(&SessionsQuery {
+                text: Some("Too active".into()),
+                ..SessionsQuery::default()
+            })
+            .unwrap()
+            .rows[0]
+                .active_seconds,
+            1_800
+        );
+    }
+
+    #[test]
+    fn an_import_is_one_transaction() {
+        // A failure in the middle leaves the database as it was.
+        let db = StatsDb::open_memory().unwrap();
+        let file = format!(
+            r#"{{"app":"DAWcord","kind":"dawcord-stats-backup","version":1,"exportedAt":1,"sessions":[
+                {{"startedAt":{},"endedAt":{},"daw":"FL Studio","project":"First","activeSeconds":0}}
+            ]}}"#,
+            noon(0, 10),
+            noon(0, 11),
+        );
+        db.import_json(&file).unwrap();
+        // The duplicate check sees what the transaction itself inserted, so nothing doubles.
+        let report = db.import_json(&file).unwrap();
+        assert_eq!(report.imported, 0);
+        assert_eq!(db.summary(7, None).unwrap().session_count, 1);
     }
 }

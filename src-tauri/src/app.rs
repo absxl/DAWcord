@@ -180,6 +180,7 @@ pub fn run() {
             crate::commands::save_image,
             crate::commands::clear_stats,
             crate::commands::export_stats,
+            crate::commands::import_stats,
             crate::commands::get_diagnostics,
             crate::updater::check_updates,
             crate::updater::install_update,

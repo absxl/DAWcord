@@ -201,6 +201,7 @@ export interface LoadReport {
   created: boolean;
   corruptFile: string | null;
   legacy: LegacyImport | null;
+  migrated: boolean;
   readOnly: boolean;
 }
 
@@ -317,6 +318,12 @@ export interface SessionsPage {
   rows: SessionRow[];
   /** How many sessions match, not only the ones on this page. */
   total: number;
+}
+
+/** How an import went: what was added, and what was left out. */
+export interface ImportReport {
+  imported: number;
+  skipped: number;
 }
 
 /* ---- Diagnostics ----------------------------------------------------------------------------- */

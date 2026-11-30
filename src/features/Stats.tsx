@@ -151,6 +151,19 @@ export function StatsPage() {
     }
   };
 
+  const importBackup = async () => {
+    try {
+      const report = await api.importStats();
+      // Null is a cancelled dialog, not an empty backup.
+      if (report) {
+        toast(t("stats.imported", { imported: report.imported, skipped: report.skipped }));
+        reload();
+      }
+    } catch (reason) {
+      toast(message(reason), "danger");
+    }
+  };
+
   // A header that sorts by its column: the first click takes its natural order, the next one
   // turns it around, the one after that starts over.
   const sortButton = (label: string, column: "started" | "duration") => {
@@ -219,6 +232,10 @@ export function StatsPage() {
         <button type="button" className="btn" onClick={() => void exportAs("json")}>
           <Icon name="download" className="icon--button" />
           {t("stats.exportJson")}
+        </button>
+        <button type="button" className="btn" onClick={() => void importBackup()}>
+          <Icon name="upload" className="icon--button" />
+          {t("stats.import")}
         </button>
         <button type="button" className="btn btn--ghost btn--danger" onClick={() => setConfirming(true)}>
           {t("stats.clear")}

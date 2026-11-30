@@ -5,6 +5,6 @@ mod db;
 // The types travel over IPC and through serde; not every one is named in Rust code.
 #[allow(unused_imports)]
 pub use db::{
-    DawTotal, DayTotal, LongestSession, PreviousPeriod, ProjectTotal, SessionRow, SessionsPage,
-    SessionsQuery, StatsDb, StatsSummary, Streak, WeekTotal,
+    DawTotal, DayTotal, ImportReport, LongestSession, PreviousPeriod, ProjectTotal, SessionRow,
+    SessionsPage, SessionsQuery, StatsDb, StatsSummary, Streak, WeekTotal,
 };
