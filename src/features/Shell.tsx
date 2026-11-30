@@ -20,7 +20,9 @@ export function Titlebar() {
   const hotkey = settings?.general.hotkey ?? "";
   const keys = hotkey.split("+").filter(Boolean);
   return (
-    <header className="titlebar">
+    /* The whole bar drags the window ("deep"); the chip and the window buttons stay clickable,
+     * because a clickable element without the attribute blocks the drag. */
+    <header className="titlebar" data-tauri-drag-region="deep">
       <div className="brand">
         <BrandMark className="brand__mark" />
         <span className="brand__word">
@@ -28,7 +30,7 @@ export function Titlebar() {
           <span>cord</span>
         </span>
       </div>
-      <div className="titlebar__drag" data-tauri-drag-region />
+      <div className="titlebar__drag" />
       {/* Says what the shortcut does, and does it on click. */}
       <button
         type="button"
