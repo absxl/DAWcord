@@ -17,14 +17,6 @@ src-tauri/gen/schemas/
 .DS_Store
 Thumbs.db
 
-# The legacy Python app keeps its sources, but not build junk or binaries.
-legacy/**/__pycache__/
-legacy/build/
-legacy/dist/
-legacy/final test/build/
-legacy/final test/dist/
-legacy/-p/
-
 # Update signing keys are never committed (the public key lives in tauri.conf.json).
 *.key
 *.key.pub
