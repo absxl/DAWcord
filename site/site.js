@@ -18,8 +18,7 @@ const PROFILES = {
     project: "Houdini.flp",
     alias: "Unreleased Track #4",
     art: "img/daw/fl_studio.png",
-    elapsed: "03:47",
-    elapsedLong: "3:47 elapsed",
+    baseSeconds: 3 * 60 + 47,
     minutes: 14 * 60 + 37,
     sessions: 31,
     projects: 5,
@@ -32,8 +31,7 @@ const PROFILES = {
     project: "Sketch.als",
     alias: "Live Set 2026",
     art: "img/daw/ableton_live.png",
-    elapsed: "01:22",
-    elapsedLong: "1:22 elapsed",
+    baseSeconds: 1 * 60 + 22,
     minutes: 11 * 60 + 52,
     sessions: 24,
     projects: 4,
@@ -46,8 +44,7 @@ const PROFILES = {
     project: "Session.ptx",
     alias: "Client Vocal Mix",
     art: "img/daw/pro_tools.png",
-    elapsed: "02:15",
-    elapsedLong: "2:15 elapsed",
+    baseSeconds: 2 * 60 + 15,
     minutes: 8 * 60 + 6,
     sessions: 17,
     projects: 3,
@@ -60,8 +57,7 @@ const PROFILES = {
     project: "Houdini.flp",
     alias: "Unreleased Track #4",
     art: "img/daw/fl_studio.png",
-    elapsed: "03:47",
-    elapsedLong: "3:47 elapsed",
+    baseSeconds: 3 * 60 + 47,
     minutes: 14 * 60 + 37,
     sessions: 31,
     projects: 5,
@@ -91,8 +87,9 @@ const TODAY = Math.floor(Date.now() / 1000 / DAY) * DAY;
 const fmtShort = (ts) =>
   new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short" }).format(new Date(ts * 1000));
 const hmin = (minutes) => {
-  const h = Math.floor(minutes / 60);
-  const m = Math.round(minutes % 60);
+  const total = Math.round(minutes);
+  const h = Math.floor(total / 60);
+  const m = total % 60;
   if (!h) return `${m}m`;
   return m ? `${h}h ${String(m).padStart(2, "0")}m` : `${h}h`;
 };
@@ -276,6 +273,36 @@ function moveHeroPill() {
   heroPill.style.transform = `translate(${active.offsetLeft}px, ${active.offsetTop}px)`;
 }
 
+const STARTED_AT = Date.now();
+
+function currentElapsedSeconds(profile) {
+  return profile.baseSeconds + Math.floor((Date.now() - STARTED_AT) / 1000);
+}
+
+function formatClock(totalSeconds, paddedMinutes) {
+  const h = Math.floor(totalSeconds / 3600);
+  const m = Math.floor((totalSeconds % 3600) / 60);
+  const s = totalSeconds % 60;
+  const ss = String(s).padStart(2, "0");
+  if (h > 0) return `${h}:${String(m).padStart(2, "0")}:${ss}`;
+  return `${paddedMinutes ? String(m).padStart(2, "0") : m}:${ss}`;
+}
+
+function syncElapsedClocks() {
+  const profile = PROFILES[state.accent] ?? PROFILES.fl_studio;
+  const secs = currentElapsedSeconds(profile);
+  const shortText = formatClock(secs, true);
+  const longText = `${formatClock(secs, false)} elapsed`;
+
+  for (const el of document.querySelectorAll("[data-sync-elapsed]")) el.textContent = shortText;
+  for (const el of document.querySelectorAll("[data-sync-elapsed-long]")) el.textContent = longText;
+
+  const presenceEm = document.querySelector("#presence-demo-time em");
+  if (presenceEm && state.presenceMode !== "idle") {
+    presenceEm.textContent = longText;
+  }
+}
+
 function renderPresenceDemo() {
   const profile = PROFILES[state.accent] ?? PROFILES.fl_studio;
   const line1 = document.getElementById("presence-demo-line1");
@@ -283,11 +310,12 @@ function renderPresenceDemo() {
   const timeEl = document.getElementById("presence-demo-time");
   if (!line1 || !line2 || !timeEl) return;
 
+  const longText = `${formatClock(currentElapsedSeconds(profile), false)} elapsed`;
   if (state.presenceMode === "playing") {
     line1.textContent = profile.project;
     line2.textContent = `${state.status} · Audio detected`;
     timeEl.dataset.idle = "false";
-    timeEl.querySelector("em").textContent = profile.elapsedLong;
+    timeEl.querySelector("em").textContent = longText;
   } else if (state.presenceMode === "idle") {
     line1.textContent = profile.project;
     line2.textContent = "Idle · No audio for 2 min";
@@ -297,7 +325,7 @@ function renderPresenceDemo() {
     line1.textContent = profile.alias;
     line2.textContent = "Working on something new";
     timeEl.dataset.idle = "false";
-    timeEl.querySelector("em").textContent = profile.elapsedLong;
+    timeEl.querySelector("em").textContent = longText;
   }
 }
 
@@ -323,8 +351,7 @@ function applyAccent(id, animateStats = true) {
   for (const img of document.querySelectorAll("[data-sync-art]")) img.src = profile.art;
   for (const el of document.querySelectorAll("[data-sync-daw]")) el.textContent = profile.name;
   for (const el of document.querySelectorAll("[data-sync-project]")) el.textContent = profile.project;
-  for (const el of document.querySelectorAll("[data-sync-elapsed]")) el.textContent = profile.elapsed;
-  for (const el of document.querySelectorAll("[data-sync-elapsed-long]")) el.textContent = profile.elapsedLong;
+  syncElapsedClocks();
 
   const writeClock = (mins) => {
     if (heroHours) heroHours.textContent = String(Math.floor(mins / 60));
@@ -397,6 +424,9 @@ for (const btn of document.querySelectorAll("[data-presence-mode]")) {
 }
 
 applyAccent("fl_studio", false);
+setInterval(() => {
+  if (!document.hidden) syncElapsedClocks();
+}, 1000);
 window.addEventListener("resize", moveHeroPill);
 document.fonts?.ready.then(moveHeroPill);
 

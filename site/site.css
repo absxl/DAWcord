@@ -743,6 +743,7 @@ h4 {
   font-size: 17px;
   font-weight: 600;
   color: var(--accent-text);
+  font-variant-numeric: tabular-nums;
 }
 
 .stage-metrics {
@@ -949,6 +950,7 @@ h4 {
   font-size: 12px;
   font-weight: 600;
   color: #23a55a;
+  font-variant-numeric: tabular-nums;
 }
 .dc-card__time i {
   width: 8px;
@@ -1186,6 +1188,8 @@ h4 {
   display: flex;
   flex-direction: column;
   gap: 10px;
+  min-width: 0;
+  overflow: hidden;
 }
 .sandbox__chart-head {
   display: flex;
@@ -1196,17 +1200,19 @@ h4 {
 }
 
 .bars {
+  width: 100%;
   height: 118px;
   display: flex;
   align-items: flex-end;
   gap: 5px;
+  min-width: 0;
 }
 .bars--dense {
   gap: 2px;
 }
 .bars i {
-  flex: 1;
-  min-width: 2px;
+  flex: 1 1 0;
+  min-width: 0;
   height: 100%;
   border-radius: 4px 4px 1px 1px;
   background: var(--accent);
@@ -1923,6 +1929,21 @@ details.closing .faq__a {
   }
   .stage-pane {
     padding: 18px;
+  }
+  .feat {
+    padding: 18px;
+  }
+  .sandbox {
+    padding: 14px;
+  }
+  .sandbox__chart {
+    padding: 12px;
+  }
+  .bars--dense {
+    gap: 1px;
+  }
+  .bars--dense i {
+    border-radius: 2px 2px 0 0;
   }
   .stage-metrics {
     grid-template-columns: 1fr;
