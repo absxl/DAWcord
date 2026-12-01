@@ -1,6 +1,6 @@
 [package]
 name = "dawcord"
-version = "2.0.2"
+version = "2.0.3"
 description = "Show your DAW sessions on Discord with Rich Presence"
 authors = ["Marcello Carletti"]
 license = "MIT"

@@ -9,6 +9,15 @@ release and in the update manifest, so the app shows the same notes as the websi
 
 ## [Unreleased]
 
+## [2.0.3] - 2026-12-01
+
+### Fixed
+
+- The session clock on the Dashboard now sits at `0:00` when DAWcord opens with no DAW running,
+  and stops back at `0:00` once the DAW closes. Previously, an unset timer origin made it count
+  from 1970 (almost 500,000 hours) until a project was detected, and kept ticking after a DAW
+  closed.
+
 ## [2.0.2] - 2026-11-30
 
 ### Added
@@ -89,7 +98,8 @@ DAWcord is the successor of FL Discord RPC, rewritten as a native Windows applic
 
 - The global keyboard hook and the silent package install on first run.
 
-[Unreleased]: https://github.com/absxl/DAWcord/compare/v2.0.2...HEAD
+[Unreleased]: https://github.com/absxl/DAWcord/compare/v2.0.3...HEAD
+[2.0.3]: https://github.com/absxl/DAWcord/compare/v2.0.2...v2.0.3
 [2.0.2]: https://github.com/absxl/DAWcord/compare/v2.0.1...v2.0.2
 [2.0.1]: https://github.com/absxl/DAWcord/compare/v2.0.0...v2.0.1
 [2.0.0]: https://github.com/absxl/DAWcord/releases/tag/v2.0.0

@@ -460,6 +460,10 @@
   background: var(--accent);
 }
 
+.btn--ghost:disabled:hover {
+  background: transparent;
+}
+
 .link {
   display: inline-flex;
   align-items: center;

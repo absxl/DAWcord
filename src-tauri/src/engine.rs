@@ -139,6 +139,23 @@ pub struct SessionView {
     pub seconds: i64,
 }
 
+impl SessionView {
+    /// Builds the UI's session clock. Without an open project the clock sits at zero instead of
+    /// counting from the Unix epoch or running on after the DAW closes.
+    fn build(started_at: Option<i64>, now_unix: i64) -> Self {
+        match started_at {
+            Some(origin) => Self {
+                started_at: Some(origin),
+                seconds: (now_unix - origin).max(0),
+            },
+            None => Self {
+                started_at: None,
+                seconds: 0,
+            },
+        }
+    }
+}
+
 /// Everything the UI and the tray need, published after every tick.
 #[derive(Clone, Debug, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -208,7 +225,7 @@ pub fn spawn(
                 running: Vec::new(),
                 previous_choice: None,
                 project_since: 0,
-                timer_origin: 0,
+                timer_origin: None,
                 active_since: 0,
                 was_active: false,
                 last_sound: None,
@@ -285,8 +302,9 @@ struct Engine {
     /// The DAW shown last time, so the choice stays stable while focus moves to other apps.
     previous_choice: Option<&'static str>,
     project_since: i64,
-    /// Where the elapsed timer starts. The user can reset it; statistics are unaffected.
-    timer_origin: i64,
+    /// Where the elapsed timer starts while a project is open. The user can reset it; statistics
+    /// are unaffected.
+    timer_origin: Option<i64>,
     active_since: i64,
     was_active: bool,
     last_sound: Option<Instant>,
@@ -324,8 +342,10 @@ impl Engine {
     }
 
     fn reset_timer(&mut self) {
-        self.timer_origin = unix_now();
-        tracing::info!("session timer reset");
+        if self.daw.is_some() {
+            self.timer_origin = Some(unix_now());
+            tracing::info!("session timer reset");
+        }
     }
 
     fn tick(&mut self, now: Instant) {
@@ -360,7 +380,7 @@ impl Engine {
             if let Some(daw) = &self.daw {
                 tracing::info!(daw = daw.def.name, project = %daw.project, "project detected");
                 self.project_since = now_unix;
-                self.timer_origin = now_unix;
+                self.timer_origin = Some(now_unix);
                 self.active_since = now_unix;
                 self.last_sound = None;
                 self.was_active = false;
@@ -376,6 +396,11 @@ impl Engine {
                     }
                 });
             } else {
+                self.project_since = 0;
+                self.timer_origin = None;
+                self.active_since = 0;
+                self.last_sound = None;
+                self.was_active = false;
                 tracing::info!("no DAW is running");
             }
         }
@@ -421,7 +446,7 @@ impl Engine {
                     large_image: &large_image(&settings, daw),
                     is_active: active,
                     now: now_unix,
-                    session_start: self.timer_origin,
+                    session_start: self.timer_origin.unwrap_or(now_unix),
                     active_since: self.active_since,
                 }))
             }
@@ -493,10 +518,7 @@ impl Engine {
                 activity: self.activity.clone(),
                 error: self.presence_error.clone(),
             },
-            session: SessionView {
-                started_at: self.daw.as_ref().map(|_| self.timer_origin),
-                seconds: (now_unix - self.timer_origin).max(0),
-            },
+            session: SessionView::build(self.daw.as_ref().and(self.timer_origin), now_unix),
             theme: current_theme(&settings, self.daw.as_ref()),
             ui_visible,
         };
@@ -574,5 +596,31 @@ pub fn current_theme(settings: &Settings, daw: Option<&DetectedDaw>) -> DawTheme
     match settings.general.accent_mode {
         AccentMode::Fixed => daw::theme(&settings.general.fixed_accent),
         AccentMode::FollowDaw => daw.map(|daw| daw.def.theme).unwrap_or(daw::BRAND),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::SessionView;
+
+    #[test]
+    fn session_view_is_zero_without_a_project() {
+        let view = SessionView::build(None, 1_796_137_308);
+        assert_eq!(view.started_at, None);
+        assert_eq!(view.seconds, 0);
+    }
+
+    #[test]
+    fn session_view_counts_elapsed_seconds_while_a_project_is_open() {
+        let view = SessionView::build(Some(1_796_137_000), 1_796_137_125);
+        assert_eq!(view.started_at, Some(1_796_137_000));
+        assert_eq!(view.seconds, 125);
+    }
+
+    #[test]
+    fn session_view_clamps_backwards_clock_jump_to_zero() {
+        let view = SessionView::build(Some(1_796_137_200), 1_796_137_100);
+        assert_eq!(view.started_at, Some(1_796_137_200));
+        assert_eq!(view.seconds, 0);
     }
 }

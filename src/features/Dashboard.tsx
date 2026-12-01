@@ -47,6 +47,7 @@ function SessionClock({ report }: { report: Report }) {
           className="btn btn--ghost btn--icon"
           aria-label={t("dash.reset")}
           title={t("dash.reset")}
+          disabled={session.startedAt === null}
           onClick={() => void actions.resetTimer().then(report)}
         >
           <Icon name="reset" className="icon--button" />
