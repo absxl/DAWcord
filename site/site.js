@@ -1,92 +1,95 @@
-// DAWcord website. The DAW switcher changes the accent of the whole page, exactly as the app
-// does, and swaps the example week shown in the hero's statistics board. Everything else here is
-// motion: a glide to the scrolling (Lenis, self-hosted), a waveform breathing behind the hero,
-// sections arriving as you reach them, and small replies from the things you touch. All of it
-// steps aside for reduced motion.
+// DAWcord website interactions: live DAW accent + Dark/OLED/Light mode switching, hero session &
+// Discord preview, compact interactive stats sandbox, tabbed real screenshots gallery, subtle hero
+// waveform, self-hosted Lenis smooth scrolling, smooth FAQ accordions, and /api/latest hydration.
 "use strict";
 
 const REDUCED = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const FINE_POINTER = window.matchMedia("(pointer: fine)").matches;
-document.documentElement.classList.add("js");
+const root = document.documentElement;
+root.classList.add("js");
 
 const clamp = (value, low, high) => Math.min(high, Math.max(low, value));
 
-// ---- The example weeks ---------------------------------------------------------------------------
+// ---- Example profiles per DAW -------------------------------------------------------------------
 
-// A made-up week for each DAW, which is what the switcher shows: minutes in the studio, sessions,
-// projects, the streak in days, and the change against the week before in percent. `bars` is one
-// height per day, 0 to 1. `heat` is the heatmap: a row per weekday and a digit per week, twelve
-// weeks, 0 to 4.
-const WEEKS = {
+const PROFILES = {
   fl_studio: {
     name: "FL Studio",
     project: "Houdini.flp",
+    alias: "Unreleased Track #4",
     art: "img/daw/fl_studio.png",
+    elapsed: "03:47",
+    elapsedLong: "3:47 elapsed",
     minutes: 14 * 60 + 37,
     sessions: 31,
     projects: 5,
     streak: 5,
     change: 19,
-    bars: [0.03, 0.02, 0.04, 0.05, 0.6, 0.24, 0.97],
-    heat: [
-      "012102130214",
-      "003201220113",
-      "012302230314",
-      "021202140214",
-      "123401234123",
-      "234412343234",
-      "134312342134",
-    ],
+    bars: [0.18, 0.14, 0.28, 0.22, 0.64, 0.34, 0.96],
   },
   ableton: {
     name: "Ableton Live",
     project: "Sketch.als",
+    alias: "Live Set 2026",
     art: "img/daw/ableton_live.png",
+    elapsed: "01:22",
+    elapsedLong: "1:22 elapsed",
     minutes: 11 * 60 + 52,
     sessions: 24,
     projects: 4,
     streak: 4,
     change: 8,
-    bars: [0.32, 0.18, 0.45, 0.27, 0.12, 0.38, 0.86],
-    heat: [
-      "112312231223",
-      "212312232123",
-      "122312231223",
-      "112202231223",
-      "223412342234",
-      "123402341234",
-      "012301230123",
-    ],
+    bars: [0.35, 0.2, 0.48, 0.3, 0.16, 0.42, 0.88],
   },
   pro_tools: {
     name: "Pro Tools",
     project: "Session.ptx",
+    alias: "Client Vocal Mix",
     art: "img/daw/pro_tools.png",
+    elapsed: "02:15",
+    elapsedLong: "2:15 elapsed",
     minutes: 8 * 60 + 6,
     sessions: 17,
     projects: 3,
     streak: 3,
     change: -6,
-    bars: [0.52, 0.74, 0.36, 0.66, 0.21, 0.04, 0.48],
-    heat: [
-      "213412342134",
-      "123412342234",
-      "223422342134",
-      "123402341234",
-      "112301230123",
-      "001100110012",
-      "000100011001",
-    ],
+    bars: [0.54, 0.76, 0.38, 0.68, 0.25, 0.14, 0.52],
+  },
+  dawcord: {
+    name: "FL Studio",
+    project: "Houdini.flp",
+    alias: "Unreleased Track #4",
+    art: "img/daw/fl_studio.png",
+    elapsed: "03:47",
+    elapsedLong: "3:47 elapsed",
+    minutes: 14 * 60 + 37,
+    sessions: 31,
+    projects: 5,
+    streak: 5,
+    change: 19,
+    bars: [0.18, 0.14, 0.28, 0.22, 0.64, 0.34, 0.96],
   },
 };
 
-// ---- The example calendar -----------------------------------------------------------------------
+const ACCENT_NAMES = {
+  fl_studio: "FL Studio",
+  ableton: "Ableton Live",
+  pro_tools: "Pro Tools",
+  dawcord: "DAWcord",
+};
+
+const MODE_LABELS = {
+  dark: { label: "Dark", themeColor: "#15191e" },
+  oled: { label: "OLED", themeColor: "#000000" },
+  light: { label: "Light", themeColor: "#e7eaee" },
+};
+
+// ---- Helpers ------------------------------------------------------------------------------------
 
 const DAY = 86400;
-const TODAY = Math.floor(Date.now() / 1000 / DAY) * DAY; // a midnight, near enough for an example
-const fmtDay = (ts) => new Intl.DateTimeFormat("en-GB", { weekday: "short", day: "numeric", month: "short" }).format(new Date(ts * 1000));
-const fmtShort = (ts) => new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short" }).format(new Date(ts * 1000));
-const fmtTime = (ts) => new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit" }).format(new Date(ts * 1000));
+const TODAY = Math.floor(Date.now() / 1000 / DAY) * DAY;
+const fmtShort = (ts) =>
+  new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short" }).format(new Date(ts * 1000));
 const hmin = (minutes) => {
   const h = Math.floor(minutes / 60);
   const m = Math.round(minutes % 60);
@@ -94,35 +97,11 @@ const hmin = (minutes) => {
   return m ? `${h}h ${String(m).padStart(2, "0")}m` : `${h}h`;
 };
 
-// The twelve columns of a heatmap are weeks; a month's label sits under the column where it begins.
-function heatMonths(container) {
-  if (!container) return;
-  container.innerHTML = "";
-  const now = new Date();
-  const monday = new Date(now);
-  monday.setDate(now.getDate() - ((now.getDay() + 6) % 7));
-  let last = -1;
-  for (let week = 0; week < 12; week++) {
-    const day = new Date(monday);
-    day.setDate(monday.getDate() + week * 7);
-    if (day.getMonth() === last) continue;
-    last = day.getMonth();
-    const span = document.createElement("span");
-    span.style.gridColumn = String(week + 1);
-    span.textContent = day.toLocaleDateString("en-GB", { month: "short" });
-    container.append(span);
-  }
-}
-
-// ---- Numbers that count --------------------------------------------------------------------------
-
-// Where each number has got to, and the frame that is moving it.
 const values = new WeakMap();
 const frames = new WeakMap();
 
-// Moves a number from where it is to `to`, easing out, and hands each step to `write`. A count
-// that is interrupted by a new one carries on from where the last one stopped.
-function count(node, to, write, duration = 1000) {
+function count(node, to, write, duration = 700) {
+  if (!node) return;
   cancelAnimationFrame(frames.get(node));
   const from = values.get(node) ?? 0;
   values.set(node, to);
@@ -139,38 +118,26 @@ function count(node, to, write, duration = 1000) {
   frames.set(node, requestAnimationFrame(step));
 }
 
-// A count that writes whole numbers into the node.
-const whole = (node) => (value) => {
-  node.textContent = String(Math.round(value));
-};
-
-const root = document.documentElement;
-const chips = [...document.querySelectorAll(".switch__chip")];
-
-// ---- The waveform behind the hero ---------------------------------------------------------------
+// ---- Subtle waveform behind the hero ------------------------------------------------------------
 
 const wave = (() => {
   const canvas = document.querySelector(".hero__wave");
   if (!canvas) return null;
   const ctx = canvas.getContext("2d");
   const spacing = 22;
-  const bar = 5;
+  const bar = 4;
   let width = 0;
   let height = 0;
   let scale = 0;
-  let accent = "#8834f5";
-  let accent2 = "#a1affd";
+  let accent = "#ff7e1b";
+  let accent2 = "#bdc7db";
   let raf = 0;
   let mouse = -1;
-  // Until this moment the accent is still crossfading in site.css, and is read again every frame.
   let changingUntil = 0;
 
-  // The bitmap is sized from the box site.css gives the canvas, never the other way round.
-  // Returns whether anything changed.
   function resize() {
     const w = canvas.clientWidth;
     const h = canvas.clientHeight;
-    // 1.5x is as sharp as a soft background needs, and keeps the bitmap small on a 4K screen.
     const s = Math.min(1.5, window.devicePixelRatio || 1);
     if (w === width && h === height && s === scale) return false;
     width = w;
@@ -188,27 +155,26 @@ const wave = (() => {
     accent2 = style.getPropertyValue("--accent-2").trim() || accent2;
   }
 
-  // Mirrored bars around the middle, undulating: two slow sines carrying a third, quicker one.
   function draw(time) {
     const t = time / 1000;
     if (time < changingUntil) readColours();
     ctx.clearRect(0, 0, width, height);
-    const middle = height * 0.52;
+    const middle = height * 0.44;
     for (let x = 8; x < width; x += spacing) {
       const phase = x / width;
       const swell =
-        (0.5 + 0.5 * Math.sin(phase * Math.PI * 5.2 + t * 0.85)) *
-        (0.55 + 0.45 * Math.sin(phase * Math.PI * 2.1 - t * 0.55));
-      const flicker = 0.85 + 0.15 * Math.sin(phase * 41 + t * 2.1);
-      let reach = (0.05 + swell * 0.17) * flicker;
+        (0.5 + 0.5 * Math.sin(phase * Math.PI * 5 + t * 0.75)) *
+        (0.55 + 0.45 * Math.sin(phase * Math.PI * 2 - t * 0.45));
+      const flicker = 0.86 + 0.14 * Math.sin(phase * 39 + t * 1.8);
+      let reach = (0.04 + swell * 0.14) * flicker;
       if (mouse >= 0) {
         const distance = Math.abs(x - mouse) / width;
-        reach *= 1 + 1.1 * Math.exp(-distance * distance * 55);
+        reach *= 1 + 0.9 * Math.exp(-distance * distance * 55);
       }
-      const each = Math.max(3, reach * height * 0.5);
+      const each = Math.max(3, reach * height * 0.46);
       const deep = Math.round(x / spacing) % 6 === 3;
       ctx.fillStyle = deep ? accent2 : accent;
-      ctx.globalAlpha = deep ? 0.3 : 0.2;
+      ctx.globalAlpha = deep ? 0.28 : 0.18;
       ctx.beginPath();
       ctx.roundRect(x, middle - each, bar, each * 2, bar / 2);
       ctx.fill();
@@ -220,7 +186,6 @@ const wave = (() => {
     draw(time);
     raf = requestAnimationFrame(loop);
   }
-
   function still() {
     cancelAnimationFrame(raf);
     raf = 0;
@@ -231,7 +196,6 @@ const wave = (() => {
   if (REDUCED) {
     draw(4.2);
   } else {
-    // It only breathes while someone can see it.
     new IntersectionObserver((entries) => {
       const visible = entries[0].isIntersecting && !document.hidden;
       if (visible && !raf) raf = requestAnimationFrame(loop);
@@ -248,21 +212,14 @@ const wave = (() => {
       mouse = -1;
     });
   }
-  // Redrawn whenever the box changes: a resized window, or the hero growing as its fonts arrive.
+
   const resized = () => {
     if (resize()) draw(REDUCED ? 4.2 : performance.now());
   };
-  if ("ResizeObserver" in window) {
-    new ResizeObserver(resized).observe(canvas);
-  } else {
-    window.addEventListener("resize", resized);
-  }
+  if ("ResizeObserver" in window) new ResizeObserver(resized).observe(canvas);
+  else window.addEventListener("resize", resized);
 
   return {
-    // Called when the DAW switcher changes the accent. The page crossfades to the new colour
-    // over 450 ms (site.css), so the colour read at this moment is still the old one: the loop
-    // follows the change frame by frame, and without motion it is read a frame later, once the
-    // change has landed.
     recolour() {
       if (REDUCED) {
         requestAnimationFrame(() => {
@@ -276,152 +233,183 @@ const wave = (() => {
   };
 })();
 
-// ---- The switcher and its sliding pill ------------------------------------------------------------
+// ---- Synchronized theme (accent + mode + status) & hero stage -----------------------------------
 
-const pill = document.querySelector(".switch__pill");
+const state = {
+  accent: "fl_studio",
+  mode: "dark",
+  status: "Mixing",
+  presenceMode: "playing",
+};
 
-function movePill(chip) {
-  if (!pill) return;
-  pill.style.width = `${chip.offsetWidth}px`;
-  pill.style.height = `${chip.offsetHeight}px`;
-  pill.style.transform = `translate(${chip.offsetLeft}px, ${chip.offsetTop}px)`;
-}
+const heroSwitchBtns = [...document.querySelectorAll(".daw-switch__btn")];
+const heroPill = document.querySelector(".daw-switch__pill");
+const heroBars = document.querySelector("[data-hero-bars]");
+const heroHours = document.querySelector("[data-hero-hours]");
+const heroMins = document.querySelector("[data-hero-mins]");
+const heroSessions = document.querySelector("[data-hero-sessions]");
+const heroStreak = document.querySelector("[data-hero-streak]");
+const heroProjects = document.querySelector("[data-hero-projects]");
+const heroChange = document.querySelector("[data-hero-change]");
+const weekRange = document.querySelector("[data-week-range]");
 
-// ---- The board: a week of statistics in the hero --------------------------------------------------
+if (weekRange) weekRange.textContent = `${fmtShort(TODAY - 6 * DAY)} – Today`;
 
-const board = document.querySelector(".board");
-const bars = board?.querySelector("[data-bars]");
-const heat = board?.querySelector("[data-heat]");
-const fields = new Map(
-  [...(board?.querySelectorAll("[data-week]") ?? [])].map((node) => [node.dataset.week, node]),
-);
-const field = (name) => fields.get(name);
-
-// Built once, seven bars and twelve weeks of seven days. After that they are only moved.
-if (bars && heat) {
-  for (let day = 0; day < 7; day++) {
+if (heroBars) {
+  for (let i = 0; i < 7; i++) {
     const bar = document.createElement("i");
-    bar.style.setProperty("--i", day);
-    if (day === 6) bar.dataset.today = "";
-    bars.append(bar);
-  }
-  // Down each column in turn, as the grid fills: a week of days, then the next week.
-  for (let week = 0; week < 12; week++) {
-    for (let day = 0; day < 7; day++) {
-      const cell = document.createElement("i");
-      cell.style.setProperty("--i", week * 7 + day);
-      if (week === 11 && day === 6) cell.dataset.today = "";
-      heat.append(cell);
-    }
+    if (i === 6) bar.dataset.today = "";
+    heroBars.append(bar);
   }
 }
 
-// Puts a week on the board. The figures count from wherever they are, and the bars and the cells
-// slide to their new sizes and colours.
-function showWeek(week) {
-  // Hours and minutes are one number of minutes, written in two parts.
-  const clock = (value) => {
-    field("hours").textContent = String(Math.floor(value / 60));
-    field("minutes").textContent = String(Math.floor(value % 60)).padStart(2, "0");
-  };
-  count(field("hours"), week.minutes, clock, 1100);
-  count(field("sessions"), week.sessions, whole(field("sessions")));
-  count(field("projects"), week.projects, whole(field("projects")));
-  count(field("streak"), week.streak, whole(field("streak")));
-
-  const change = field("change");
-  change.textContent = `${week.change < 0 ? "−" : "+"}${Math.abs(week.change)}% vs. the week before`;
-  change.dataset.direction = week.change < 0 ? "down" : "up";
-
-  if (bars && heat) {
-    for (const [day, bar] of [...bars.children].entries()) bar.style.setProperty("--h", week.bars[day]);
-    [...heat.children].forEach((cell, at) => {
-      const level = week.heat[at % 7][Math.floor(at / 7)];
-      if (level === "0") delete cell.dataset.level;
-      else cell.dataset.level = level;
-    });
+function moveHeroPill() {
+  if (!heroPill) return;
+  const active = heroSwitchBtns.find((b) => b.dataset.accentPick === state.accent);
+  if (!active) {
+    heroPill.style.opacity = "0";
+    return;
   }
+  heroPill.style.opacity = "1";
+  heroPill.style.width = `${active.offsetWidth}px`;
+  heroPill.style.height = `${active.offsetHeight}px`;
+  heroPill.style.transform = `translate(${active.offsetLeft}px, ${active.offsetTop}px)`;
 }
 
-function choose(id) {
-  const week = WEEKS[id];
-  if (!week) return;
-  root.dataset.accent = id;
-  const active = chips.find((chip) => chip.dataset.daw === id) ?? chips[0];
-  for (const chip of chips) chip.setAttribute("aria-pressed", String(chip === active));
-  movePill(active);
-  if (wave) wave.recolour();
-  if (fields.size) showWeek(week);
+function renderPresenceDemo() {
+  const profile = PROFILES[state.accent] ?? PROFILES.fl_studio;
+  const line1 = document.getElementById("presence-demo-line1");
+  const line2 = document.getElementById("presence-demo-line2");
+  const timeEl = document.getElementById("presence-demo-time");
+  if (!line1 || !line2 || !timeEl) return;
 
-  document.getElementById("demo-art").src = week.art;
-  document.getElementById("demo-daw").textContent = week.name;
-  document.getElementById("demo-project").textContent = week.project;
-}
-
-const pressed = () => chips.find((chip) => chip.getAttribute("aria-pressed") === "true") ?? chips[0];
-for (const chip of chips) chip.addEventListener("click", () => choose(chip.dataset.daw));
-movePill(pressed());
-window.addEventListener("resize", () => movePill(pressed()));
-// A chip is one width until its web font arrives and another after, and the page's script runs
-// first, so the pill is placed again once the fonts are in.
-document.fonts.ready.then(() => movePill(pressed()));
-
-// The example week is anchored to today, so its labels follow the calendar.
-const heroFrom = document.querySelector("[data-week-from]");
-if (heroFrom) heroFrom.textContent = fmtDay(TODAY - 6 * DAY);
-heatMonths(document.querySelector("[data-heat-months]"));
-
-// The board starts empty and fills in as the hero arrives. Without motion it is simply there.
-if (fields.size) {
-  const weekNow = () => WEEKS[pressed().dataset.daw] ?? WEEKS.fl_studio;
-  if (REDUCED) {
-    showWeek(weekNow());
+  if (state.presenceMode === "playing") {
+    line1.textContent = profile.project;
+    line2.textContent = `${state.status} · Audio detected`;
+    timeEl.dataset.idle = "false";
+    timeEl.querySelector("em").textContent = profile.elapsedLong;
+  } else if (state.presenceMode === "idle") {
+    line1.textContent = profile.project;
+    line2.textContent = "Idle · No audio for 2 min";
+    timeEl.dataset.idle = "true";
+    timeEl.querySelector("em").textContent = "Paused";
   } else {
-    for (const node of fields.values()) {
-      if (node.dataset.week !== "change") node.textContent = node.dataset.week === "minutes" ? "00" : "0";
-    }
-    // Whichever DAW is pressed by then, in case one was picked in the meantime.
-    setTimeout(() => showWeek(weekNow()), 250);
+    line1.textContent = profile.alias;
+    line2.textContent = "Working on something new";
+    timeEl.dataset.idle = "false";
+    timeEl.querySelector("em").textContent = profile.elapsedLong;
   }
 }
 
-// ---- The statistics chapter: the Stats page, working on an example ---------------------------------
+function updateModeLabel() {
+  const el = document.querySelector("[data-mode-label]");
+  if (!el) return;
+  const modeInfo = MODE_LABELS[state.mode] ?? MODE_LABELS.dark;
+  el.textContent = `${modeInfo.label} · ${ACCENT_NAMES[state.accent] ?? "FL Studio"}`;
+}
+
+function applyAccent(id, animateStats = true) {
+  const profile = PROFILES[id];
+  if (!profile) return;
+  state.accent = id;
+  root.dataset.accent = id;
+
+  for (const btn of document.querySelectorAll("[data-accent-pick]")) {
+    btn.setAttribute("aria-pressed", String(btn.dataset.accentPick === id));
+  }
+  moveHeroPill();
+  if (wave) wave.recolour();
+
+  for (const img of document.querySelectorAll("[data-sync-art]")) img.src = profile.art;
+  for (const el of document.querySelectorAll("[data-sync-daw]")) el.textContent = profile.name;
+  for (const el of document.querySelectorAll("[data-sync-project]")) el.textContent = profile.project;
+  for (const el of document.querySelectorAll("[data-sync-elapsed]")) el.textContent = profile.elapsed;
+  for (const el of document.querySelectorAll("[data-sync-elapsed-long]")) el.textContent = profile.elapsedLong;
+
+  const writeClock = (mins) => {
+    if (heroHours) heroHours.textContent = String(Math.floor(mins / 60));
+    if (heroMins) heroMins.textContent = String(Math.floor(mins % 60)).padStart(2, "0");
+  };
+  if (animateStats) {
+    count(heroHours, profile.minutes, writeClock, 700);
+    count(heroSessions, profile.sessions, (v) => (heroSessions.textContent = String(Math.round(v))), 600);
+    count(heroStreak, profile.streak, (v) => (heroStreak.textContent = String(Math.round(v))), 600);
+  } else {
+    writeClock(profile.minutes);
+    if (heroSessions) heroSessions.textContent = String(profile.sessions);
+    if (heroStreak) heroStreak.textContent = String(profile.streak);
+  }
+  if (heroProjects) heroProjects.textContent = `${profile.projects} projects`;
+  if (heroChange) {
+    heroChange.textContent = `${profile.change < 0 ? "−" : "+"}${Math.abs(profile.change)}% vs. prior`;
+    heroChange.dataset.direction = profile.change < 0 ? "down" : "up";
+  }
+  if (heroBars) {
+    [...heroBars.children].forEach((bar, i) => bar.style.setProperty("--h", String(profile.bars[i])));
+  }
+
+  renderPresenceDemo();
+  updateModeLabel();
+}
+
+function applyMode(mode) {
+  const info = MODE_LABELS[mode];
+  if (!info) return;
+  state.mode = mode;
+  root.dataset.mode = mode;
+  const themeMeta = document.querySelector('meta[name="theme-color"]');
+  if (themeMeta) themeMeta.setAttribute("content", info.themeColor);
+  for (const btn of document.querySelectorAll("[data-mode-pick]")) {
+    btn.setAttribute("aria-pressed", String(btn.dataset.modePick === mode));
+  }
+  if (wave) wave.recolour();
+  updateModeLabel();
+}
+
+function applyStatus(status) {
+  state.status = status;
+  for (const el of document.querySelectorAll("[data-sync-status]")) el.textContent = status;
+  for (const btn of document.querySelectorAll("[data-status-pick]")) {
+    btn.setAttribute("aria-pressed", String(btn.dataset.statusPick === status));
+  }
+  const chip = document.querySelector("[data-custom-state]");
+  if (chip) chip.dataset.idle = String(status === "Idle");
+  renderPresenceDemo();
+}
+
+for (const btn of document.querySelectorAll("[data-accent-pick]")) {
+  btn.addEventListener("click", () => applyAccent(btn.dataset.accentPick, true));
+}
+for (const btn of document.querySelectorAll("[data-mode-pick]")) {
+  btn.addEventListener("click", () => applyMode(btn.dataset.modePick));
+}
+for (const btn of document.querySelectorAll("[data-status-pick]")) {
+  btn.addEventListener("click", () => applyStatus(btn.dataset.statusPick));
+}
+for (const btn of document.querySelectorAll("[data-presence-mode]")) {
+  btn.addEventListener("click", () => {
+    state.presenceMode = btn.dataset.presenceMode;
+    for (const other of document.querySelectorAll("[data-presence-mode]")) {
+      other.setAttribute("aria-pressed", String(other === btn));
+    }
+    renderPresenceDemo();
+  });
+}
+
+applyAccent("fl_studio", false);
+window.addEventListener("resize", moveHeroPill);
+document.fonts?.ready.then(moveHeroPill);
+
+// ---- Compact interactive stats sandbox (#statistics) --------------------------------------------
 
 (() => {
   const section = document.getElementById("statistics");
   if (!section) return;
 
-  // Three example studios, each with its habits: how much, how often it rests, when in the day it
-  // works, and the projects it goes back to. A seeded generator, so every visit sees the same
-  // numbers; nothing here is measured, it is all invented.
   const DAW_LIST = [
-    {
-      name: "FL Studio",
-      icon: "img/daw/fl_studio.png",
-      weight: 1,
-      quiet: 0.16,
-      seed: 11,
-      window: [19, 24],
-      projects: [["Houdini.flp", 12], ["Midnight EP", 9], ["Sunset Groove", 6], ["Analog Dreams", 4], ["Rework v2", 3]],
-    },
-    {
-      name: "Ableton Live",
-      icon: "img/daw/ableton_live.png",
-      weight: 0.72,
-      quiet: 0.24,
-      seed: 23,
-      window: [14, 23],
-      projects: [["Sketch.als", 10], ["Field Notes", 7], ["Loop Study", 5], ["Basement Tape", 4]],
-    },
-    {
-      name: "Pro Tools",
-      icon: "img/daw/pro_tools.png",
-      weight: 0.5,
-      quiet: 0.3,
-      seed: 37,
-      window: [9, 14],
-      projects: [["Session.ptx", 10], ["Vocal Comp", 7], ["Drum Edit", 5], ["Mix Prep", 3]],
-    },
+    { weight: 1, quiet: 0.16, seed: 11, projects: [["Houdini.flp", 12], ["Midnight EP", 9], ["Sunset Groove", 6], ["Analog Dreams", 4], ["Rework v2", 3]] },
+    { weight: 0.72, quiet: 0.24, seed: 23, projects: [["Sketch.als", 10], ["Field Notes", 7], ["Loop Study", 5], ["Basement Tape", 4]] },
+    { weight: 0.5, quiet: 0.3, seed: 37, projects: [["Session.ptx", 10], ["Vocal Comp", 7], ["Drum Edit", 5], ["Mix Prep", 3]] },
   ];
 
   const prng = (seed) => () => {
@@ -432,9 +420,8 @@ if (fields.size) {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 
-  // A little over two years of days, so that a year and the year before it are both there.
-  const SPAN_DAYS = 760;
-  const SHAPE = [0.45, 0.95, 1.0, 0.9, 1.05, 1.25, 1.0]; // a day's own weight, Sunday first
+  const SPAN_DAYS = 740;
+  const SHAPE = [0.45, 0.95, 1.0, 0.9, 1.05, 1.25, 1.0];
   const sessions = [];
   for (const [index, daw] of DAW_LIST.entries()) {
     const rnd = prng(daw.seed);
@@ -445,341 +432,265 @@ if (fields.size) {
       const weight = SHAPE[day.getDay()] * growth * (0.5 + rnd()) * daw.weight;
       if (rnd() < daw.quiet || weight < 0.5) continue;
       const minutes = Math.round(40 + weight * 95);
-      const count = minutes > 150 ? 2 + Math.floor(rnd() * 3) : minutes > 70 ? 1 + Math.floor(rnd() * 2) : 1;
-      const [from, to] = daw.window;
-      for (let at = 0; at < count; at++) {
+      const parts = minutes > 150 ? 2 + Math.floor(rnd() * 3) : minutes > 70 ? 1 + Math.floor(rnd() * 2) : 1;
+      for (let at = 0; at < parts; at++) {
         sessions.push({
-          ts: TODAY - back * DAY + Math.floor((from + rnd() * (to - from)) * 3600),
+          dayKey: Math.floor((TODAY - back * DAY) / DAY),
           daw: index,
           project: bag[Math.floor(rnd() * bag.length)],
-          minutes: Math.max(15, Math.round((minutes / count) * (0.7 + rnd() * 0.6))),
+          minutes: Math.max(15, Math.round((minutes / parts) * (0.7 + rnd() * 0.6))),
           playing: 0.75 + rnd() * 0.2,
         });
       }
     }
   }
-  sessions.sort((a, b) => a.ts - b.ts);
 
-  // Everything in [today - back - span + 1, today - back], through the DAW filter.
+  const todayKey = Math.floor(TODAY / DAY);
+
   const collect = (back, span, daw) => {
-    const lo = TODAY - (back + span) * DAY + DAY;
-    const hi = TODAY - back * DAY + DAY;
-    const out = { total: 0, active: 0, sessions: [], hours: Array(24).fill(0), days: new Map(), projects: new Map() };
+    const lo = todayKey - (back + span) + 1;
+    const hi = todayKey - back + 1;
+    const out = { total: 0, active: 0, count: 0, days: new Map(), projects: new Set() };
     for (const s of sessions) {
-      if (s.ts < lo || s.ts >= hi || (daw >= 0 && s.daw !== daw)) continue;
+      if (s.dayKey < lo || s.dayKey >= hi || (daw >= 0 && s.daw !== daw)) continue;
       out.total += s.minutes;
       out.active += Math.round(s.minutes * s.playing);
-      out.sessions.push(s);
-      out.hours[Math.floor((s.ts % DAY) / 3600)] += s.minutes;
-      const key = Math.floor(s.ts / DAY);
-      out.days.set(key, (out.days.get(key) ?? 0) + s.minutes);
-      out.projects.set(s.project, (out.projects.get(s.project) ?? 0) + s.minutes);
+      out.count += 1;
+      out.days.set(s.dayKey, (out.days.get(s.dayKey) ?? 0) + s.minutes);
+      out.projects.add(s.project);
     }
     return out;
   };
 
-  // As the app words it: each figure against the period before.
   const changeLine = (now, before) => {
-    if (!before) return { text: "Nothing in the period before", dir: "flat" };
+    if (!before) return { text: "No prior period", dir: "flat" };
     const pct = Math.round(((now - before) / before) * 100);
-    if (!pct) return { text: "Same as the period before", dir: "flat" };
-    return { text: `${pct > 0 ? "+" : "−"}${Math.abs(pct)}% vs. the period before`, dir: pct > 0 ? "up" : "down" };
-  };
-
-  const daysLabel = (n) => (n === 1 ? "1 day" : `${n} days`);
-  const hourLabel = (at) => `${String(at).padStart(2, "0")}:00`;
-  const level = (minutes) => (minutes < 1 ? 0 : minutes < 45 ? 1 : minutes < 90 ? 2 : minutes < 150 ? 3 : 4);
-  const todayKey = Math.floor(TODAY / DAY);
-  const streakBack = (days) => {
-    let key = todayKey;
-    if (!days.get(key)) key -= 1; // today may not have started yet
-    let n = 0;
-    while (days.get(key)) {
-      n += 1;
-      key -= 1;
-    }
-    return n;
-  };
-  const streakLongest = (days, span) => {
-    let best = 0;
-    let run = 0;
-    for (let key = todayKey - span + 1; key <= todayKey; key++) {
-      if (days.get(key)) {
-        run += 1;
-        if (run > best) best = run;
-      } else run = 0;
-    }
-    return best;
+    if (!pct) return { text: "Same as prior", dir: "flat" };
+    return { text: `${pct > 0 ? "+" : "−"}${Math.abs(pct)}% vs. prior`, dir: pct > 0 ? "up" : "down" };
   };
 
   const bars = section.querySelector("[data-stat-bars]");
   const barsNote = section.querySelector("[data-bars-note]");
   const barsFrom = section.querySelector("[data-bars-from]");
-  const heat = section.querySelector("[data-heat2]");
-  const hours = section.querySelector("[data-hours]");
-  const kpis = new Map([...section.querySelectorAll("[data-kpi]")].map((node) => [node.dataset.kpi, node]));
-  const deltas = new Map([...section.querySelectorAll("[data-kpi-delta]")].map((node) => [node.dataset.kpiDelta, node]));
-  const records = new Map([...section.querySelectorAll("[data-record]")].map((node) => [node.dataset.record, node]));
-  const recordNotes = new Map([...section.querySelectorAll("[data-record-note]")].map((node) => [node.dataset.recordNote, node]));
-  const projectsBody = section.querySelector("[data-projects]");
-  const dawsBody = section.querySelector("[data-daw-rows]");
-  const sessionsBody = section.querySelector("[data-sessions]");
-  const sessionsNote = section.querySelector("[data-sessions-note]");
-  const search = section.querySelector("[data-sessions-search]");
-
-  heatMonths(section.querySelector("[data-heat2-months]"));
-
-  // Built once, then only moved: twelve weeks of days, and the day's twenty-four hours.
-  if (heat) {
-    for (let at = 0; at < 84; at++) {
-      const cell = document.createElement("i");
-      cell.style.setProperty("--i", String(at));
-      heat.append(cell);
-    }
-  }
-  if (hours) {
-    for (let at = 0; at < 24; at++) {
-      const column = document.createElement("i");
-      column.style.setProperty("--i", String(at));
-      hours.append(column);
-    }
-  }
+  const kpis = new Map([...section.querySelectorAll("[data-kpi]")].map((n) => [n.dataset.kpi, n]));
+  const deltas = new Map([...section.querySelectorAll("[data-kpi-delta]")].map((n) => [n.dataset.kpiDelta, n]));
 
   const setKpi = (name, to, write, change) => {
-    const value = kpis.get(name);
-    if (value) count(value, to, (v) => write(value, v), 900);
-    const delta = deltas.get(name);
-    if (delta) {
-      delta.textContent = change.text;
-      delta.dataset.direction = change.dir;
+    const el = kpis.get(name);
+    if (el) count(el, to, (v) => write(el, v), 750);
+    const d = deltas.get(name);
+    if (d) {
+      d.textContent = change.text;
+      d.dataset.direction = change.dir;
     }
   };
 
-  const setRecord = (name, value, note) => {
-    const node = records.get(name);
-    if (node) node.textContent = value;
-    const noteNode = recordNotes.get(name);
-    if (noteNode) noteNode.textContent = note;
-  };
+  const sandboxState = { range: 7, daw: -1 };
 
-  // The bars rise from nothing each time: created at zero, then set a frame later.
-  const grow = (values, dense, from) => {
-    if (!bars) return;
-    const best = Math.max(...values);
-    bars.innerHTML = "";
-    bars.classList.toggle("bars--dense", dense);
-    const nodes = values.map((minutes, index) => {
-      const bar = document.createElement("i");
-      bar.style.setProperty("--h", "0");
-      bar.style.setProperty("--i", String(Math.min(index, 14)));
-      bars.append(bar);
-      return { bar, share: best ? Math.max(minutes / best, 0.02) : 0.02 };
-    });
-    const run = () => {
-      for (const { bar, share } of nodes) bar.style.setProperty("--h", String(share));
-    };
-    if (REDUCED) run();
-    else requestAnimationFrame(() => requestAnimationFrame(run));
-    if (barsNote) barsNote.textContent = best ? `${values.length} bars, the longest ${hmin(best)}` : "No time in this period yet.";
-    if (barsFrom) barsFrom.textContent = from;
-    bars.setAttribute("aria-label", best ? `${values.length} bars of minutes in the studio, the longest ${hmin(best)}` : "No sessions in this period");
-  };
-
-  const rows = (body, entries) => {
-    if (!body) return;
-    body.innerHTML = "";
-    if (!entries.length) {
-      const empty = document.createElement("p");
-      empty.className = "fine";
-      empty.textContent = "No time in this period yet.";
-      body.append(empty);
-      return;
-    }
-    const top = entries[0][1];
-    for (const [label, minutes, icon] of entries) {
-      const row = document.createElement("div");
-      row.className = "bar-row";
-      const name = document.createElement("span");
-      name.className = "bar-row__name";
-      if (icon) {
-        const img = document.createElement("img");
-        img.src = icon;
-        img.alt = "";
-        img.width = 20;
-        img.height = 20;
-        name.append(img);
-      }
-      name.append(document.createTextNode(label));
-      const track = document.createElement("span");
-      track.className = "bar-row__track";
-      track.setAttribute("aria-hidden", "true");
-      const fill = document.createElement("i");
-      fill.style.width = top ? `${Math.max(3, Math.round((minutes / top) * 100))}%` : "0";
-      track.append(fill);
-      const num = document.createElement("span");
-      num.className = "num";
-      num.textContent = hmin(minutes);
-      row.append(name, track, num);
-      body.append(row);
-    }
-  };
-
-  let current = null;
-  const renderList = () => {
-    if (!sessionsBody || !current) return;
-    const query = (search?.value ?? "").trim().toLowerCase();
-    const all = [...current.sessions].reverse();
-    const hits = query ? all.filter((s) => s.project.toLowerCase().includes(query)) : all;
-    const shown = hits.slice(0, 8);
-    sessionsBody.innerHTML = "";
-    for (const s of shown) {
-      const tr = document.createElement("tr");
-      const project = document.createElement("td");
-      project.textContent = s.project;
-      const daw = document.createElement("td");
-      daw.className = "table__daw";
-      const img = document.createElement("img");
-      img.src = DAW_LIST[s.daw].icon;
-      img.alt = "";
-      img.width = 18;
-      img.height = 18;
-      daw.append(img, document.createTextNode(DAW_LIST[s.daw].name));
-      const started = document.createElement("td");
-      started.textContent = `${fmtDay(s.ts)}, ${fmtTime(s.ts)}`;
-      const duration = document.createElement("td");
-      duration.className = "num";
-      duration.textContent = hmin(s.minutes);
-      tr.append(project, daw, started, duration);
-      sessionsBody.append(tr);
-    }
-    if (!shown.length) {
-      const tr = document.createElement("tr");
-      const td = document.createElement("td");
-      td.colSpan = 4;
-      td.textContent = "No session matches.";
-      tr.append(td);
-      sessionsBody.append(tr);
-    }
-    if (sessionsNote) {
-      sessionsNote.textContent = query
-        ? `${shown.length} of ${all.length} match “${search.value.trim()}”`
-        : `${shown.length} of ${all.length} sessions`;
-    }
-  };
-
-  const state = { range: 7, daw: -1 };
   const render = () => {
-    const { range, daw } = state;
+    const { range, daw } = sandboxState;
     const cur = collect(0, range, daw);
     const prev = collect(range, range, daw);
-    current = cur;
 
-    setKpi("total", cur.total, (node, v) => { node.textContent = hmin(v); }, changeLine(cur.total, prev.total));
-    setKpi("active", cur.active, (node, v) => { node.textContent = hmin(v); }, changeLine(cur.active, prev.active));
-    setKpi("sessions", cur.sessions.length, (node, v) => { node.textContent = String(Math.round(v)); }, changeLine(cur.sessions.length, prev.sessions.length));
-    setKpi("projects", cur.projects.size, (node, v) => { node.textContent = String(Math.round(v)); }, changeLine(cur.projects.size, prev.projects.size));
+    setKpi("total", cur.total, (n, v) => (n.textContent = hmin(v)), changeLine(cur.total, prev.total));
+    setKpi("active", cur.active, (n, v) => (n.textContent = hmin(v)), changeLine(cur.active, prev.active));
+    setKpi("sessions", cur.count, (n, v) => (n.textContent = String(Math.round(v))), changeLine(cur.count, prev.count));
+    setKpi("projects", cur.projects.size, (n, v) => (n.textContent = String(Math.round(v))), changeLine(cur.projects.size, prev.projects.size));
 
-    // One bar per day; a year becomes fifty-two weeks.
     const weekly = range > 120;
-    let values;
+    let pts;
     let from;
     if (weekly) {
-      values = Array(52).fill(0);
-      for (const [key, minutes] of cur.days) values[Math.min(51, Math.floor((todayKey - key) / 7))] += minutes;
-      from = new Intl.DateTimeFormat("en-GB", { month: "short", year: "numeric" }).format(new Date((TODAY - 51 * 7 * DAY) * 1000));
+      pts = Array(52).fill(0);
+      for (const [key, minutes] of cur.days) pts[Math.min(51, Math.floor((todayKey - key) / 7))] += minutes;
+      pts.reverse();
+      from = new Intl.DateTimeFormat("en-GB", { month: "short", year: "numeric" }).format(
+        new Date((TODAY - 51 * 7 * DAY) * 1000),
+      );
     } else {
-      values = [];
-      for (let back = range - 1; back >= 0; back--) values.push(cur.days.get(todayKey - back) ?? 0);
+      pts = [];
+      for (let back = range - 1; back >= 0; back--) pts.push(cur.days.get(todayKey - back) ?? 0);
       from = fmtShort(TODAY - (range - 1) * DAY);
     }
-    grow(values, weekly, from);
 
-    // The heatmap is always the last twelve weeks, aligned to the weekdays and through the same
-    // DAW filter. The days after today, in this week's column, are simply empty.
-    if (heat) {
-      const dow = (new Date(TODAY * 1000).getDay() + 6) % 7;
-      const weeks = collect(0, 84 + dow, daw);
-      const first = todayKey - 11 * 7 - dow;
-      [...heat.children].forEach((cell, at) => {
-        const key = first + Math.floor(at / 7) * 7 + (at % 7);
-        const lit = level(weeks.days.get(key) ?? 0);
-        if (lit) cell.dataset.level = String(lit);
-        else delete cell.dataset.level;
-        if (key === todayKey) cell.dataset.today = "";
-        else delete cell.dataset.today;
+    if (bars) {
+      const best = Math.max(0, ...pts);
+      bars.innerHTML = "";
+      bars.classList.toggle("bars--dense", weekly || pts.length > 35);
+      const nodes = pts.map((minutes, i) => {
+        const bar = document.createElement("i");
+        bar.style.setProperty("--h", "0");
+        bar.style.setProperty("--i", String(Math.min(i, 12)));
+        bars.append(bar);
+        return { bar, share: best ? Math.max(minutes / best, 0.03) : 0.03 };
       });
+      const grow = () => nodes.forEach(({ bar, share }) => bar.style.setProperty("--h", String(share)));
+      if (REDUCED) grow();
+      else requestAnimationFrame(() => requestAnimationFrame(grow));
+      if (barsNote) barsNote.textContent = best ? `Peak ${weekly ? "week" : "day"}: ${hmin(best)}` : "No sessions";
+      if (barsFrom) barsFrom.textContent = from;
     }
-
-    if (hours) {
-      const top = Math.max(1, ...cur.hours);
-      [...hours.children].forEach((column, at) => {
-        const minutes = cur.hours[at];
-        column.style.setProperty("--h", minutes ? String(Math.max(0.04, minutes / top)) : "0.015");
-        if (minutes) delete column.dataset.empty;
-        else column.dataset.empty = "";
-      });
-    }
-
-    const longestDay = [...cur.days.entries()].sort((a, b) => b[1] - a[1])[0];
-    const longestSession = [...cur.sessions].sort((a, b) => b.minutes - a.minutes)[0];
-    const busiest = cur.hours.indexOf(Math.max(...cur.hours));
-    setRecord("streak", daysLabel(streakBack(cur.days)), "");
-    setRecord("longestStreak", daysLabel(streakLongest(cur.days, range)), "");
-    setRecord("longestDay", hmin(longestDay?.[1] ?? 0), longestDay ? fmtDay(longestDay[0] * DAY) : "—");
-    setRecord("longestSession", hmin(longestSession?.minutes ?? 0), longestSession?.project ?? "—");
-    setRecord("busiestHour", hourLabel(busiest), `${hourLabel(busiest)} to ${hourLabel((busiest + 1) % 24)}`);
-
-    rows(
-      projectsBody,
-      [...cur.projects.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5).map(([name, minutes]) => [name, minutes]),
-    );
-    const perDaw = [0, 0, 0];
-    for (const s of cur.sessions) perDaw[s.daw] += s.minutes;
-    rows(dawsBody, DAW_LIST.map((d, i) => [d.name, perDaw[i], d.icon]).filter(([, minutes]) => minutes > 0));
-
-    renderList();
   };
 
   for (const chip of section.querySelectorAll("[data-range]")) {
     chip.addEventListener("click", () => {
-      state.range = Number(chip.dataset.range);
-      for (const other of section.querySelectorAll("[data-range]")) other.setAttribute("aria-pressed", String(other === chip));
+      sandboxState.range = Number(chip.dataset.range);
+      for (const other of section.querySelectorAll("[data-range]")) {
+        other.setAttribute("aria-pressed", String(other === chip));
+      }
       render();
     });
   }
   for (const chip of section.querySelectorAll("[data-daw-filter]")) {
     chip.addEventListener("click", () => {
-      const value = chip.dataset.dawFilter;
-      state.daw = value === "all" ? -1 : Number(value);
-      for (const other of section.querySelectorAll("[data-daw-filter]")) other.setAttribute("aria-pressed", String(other === chip));
+      sandboxState.daw = chip.dataset.dawFilter === "all" ? -1 : Number(chip.dataset.dawFilter);
+      for (const other of section.querySelectorAll("[data-daw-filter]")) {
+        other.setAttribute("aria-pressed", String(other === chip));
+      }
       render();
     });
   }
-  search?.addEventListener("input", renderList);
 
-  // Nothing counts until the chapter is on screen. Without motion, it is simply there.
   let drawn = false;
-  const draw = () => {
+  const init = () => {
     if (drawn) return;
     drawn = true;
     render();
   };
-  if (REDUCED || !("IntersectionObserver" in window)) draw();
+  if (REDUCED || !("IntersectionObserver" in window)) init();
   else {
-    const seen = new IntersectionObserver(
+    const observer = new IntersectionObserver(
       (entries) => {
-        if (entries.some((entry) => entry.isIntersecting)) {
-          seen.disconnect();
-          draw();
+        if (entries.some((e) => e.isIntersecting)) {
+          observer.disconnect();
+          init();
         }
       },
       { threshold: 0.1 },
     );
-    seen.observe(section);
+    observer.observe(section);
   }
 })();
 
-// ---- The glide -----------------------------------------------------------------------------------
+// ---- Real screenshots tabbed gallery (#screens) -------------------------------------------------
+
+(() => {
+  const img = document.getElementById("screen-img");
+  const caption = document.getElementById("screen-caption");
+  const subsWrap = document.querySelector("[data-screen-subs]");
+  const tabs = [...document.querySelectorAll("[data-screen-tab]")];
+  if (!img || !caption || !subsWrap || !tabs.length) return;
+
+  const SCREENS = {
+    dashboard: {
+      caption: "Live session status, active DAW accent, and an exact preview of your Discord Rich Presence card.",
+      items: [
+        { label: "FL Studio", src: "img/dashboard-fl-studio.png", alt: "DAWcord Dashboard themed in FL Studio orange with a live Discord card preview" },
+        { label: "Ableton Live", src: "img/dashboard-ableton-live.png", alt: "DAWcord Dashboard themed in Ableton Live amber" },
+        { label: "Pro Tools", src: "img/dashboard-pro-tools.png", alt: "DAWcord Dashboard themed in Pro Tools steel blue" },
+      ],
+    },
+    stats: {
+      caption: "Compare hours across 7 days, 30 days, 12 weeks, or a year — with streaks, records, and searchable sessions.",
+      items: [
+        { label: "Statistics", src: "img/stats.png", alt: "DAWcord Statistics page showing studio hours, heatmap, records, and project breakdown" },
+      ],
+    },
+    presence: {
+      caption: "Customize templates with {project}, {status}, and {time}, add up to two buttons, and tune Auto audio detection.",
+      items: [
+        { label: "Presence", src: "img/presence.png", alt: "DAWcord Presence editor with status templates and button configuration" },
+      ],
+    },
+    themes: {
+      caption: "Switch cleanly between Dark, pure-black OLED, and Light themes — or follow Windows automatically.",
+      items: [
+        { label: "OLED", src: "img/dashboard-oled.png", alt: "DAWcord Dashboard in pure-black OLED theme" },
+        { label: "Light", src: "img/settings-light.png", alt: "DAWcord Settings page in the light theme" },
+      ],
+    },
+  };
+
+  let activeTab = "dashboard";
+  let activeIndex = 0;
+
+  function showImage(item) {
+    if (img.getAttribute("src") === item.src) return;
+    if (REDUCED) {
+      img.src = item.src;
+      img.alt = item.alt;
+      return;
+    }
+    img.classList.add("is-swapping");
+    const swap = () => {
+      img.src = item.src;
+      img.alt = item.alt;
+      img.classList.remove("is-swapping");
+    };
+    setTimeout(swap, 120);
+  }
+
+  function renderGallery() {
+    const group = SCREENS[activeTab];
+    if (!group) return;
+    for (const tab of tabs) tab.setAttribute("aria-selected", String(tab.dataset.screenTab === activeTab));
+    caption.textContent = group.caption;
+
+    subsWrap.innerHTML = "";
+    if (group.items.length > 1) {
+      group.items.forEach((item, index) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "chip";
+        btn.textContent = item.label;
+        btn.setAttribute("aria-pressed", String(index === activeIndex));
+        btn.addEventListener("click", () => {
+          activeIndex = index;
+          renderGallery();
+        });
+        subsWrap.append(btn);
+      });
+    }
+    showImage(group.items[activeIndex] ?? group.items[0]);
+  }
+
+  for (const tab of tabs) {
+    tab.addEventListener("click", () => {
+      activeTab = tab.dataset.screenTab;
+      activeIndex = 0;
+      renderGallery();
+    });
+  }
+  renderGallery();
+})();
+
+// ---- Live release metadata from Cloudflare Worker (/api/latest) ---------------------------------
+
+(() => {
+  const fmtMB = (bytes) => `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+  fetch("/api/latest", { headers: { accept: "application/json" } })
+    .then((res) => (res.ok ? res.json() : null))
+    .then((data) => {
+      if (!data || !data.version) return;
+      const tag = data.tag || `v${data.version}`;
+      for (const el of document.querySelectorAll("[data-latest-version]")) el.textContent = tag;
+      for (const kind of ["installer", "portable"]) {
+        const asset = data.assets?.[kind];
+        if (!asset) continue;
+        if (asset.name) {
+          for (const el of document.querySelectorAll(`[data-dl-name="${kind}"]`)) el.textContent = asset.name;
+        }
+        if (typeof asset.size === "number" && asset.size > 0) {
+          for (const el of document.querySelectorAll(`[data-dl-size="${kind}"]`)) el.textContent = fmtMB(asset.size);
+        }
+      }
+    })
+    .catch(() => {
+      // Static fallback numbers stay in place when served without the Worker or offline.
+    });
+})();
+
+// ---- Self-hosted Lenis smooth scrolling & anchor links ------------------------------------------
 
 let lenis = null;
 if (!REDUCED && window.Lenis) {
@@ -792,40 +703,39 @@ for (const link of document.querySelectorAll('a[href^="#"], a[href="/"], a[href=
   if (href.length > 1 && !target) continue;
   link.addEventListener("click", (event) => {
     event.preventDefault();
-    // A number, not the element: the glide goes to an exact place, clear of the header
-    // (its 64 px, the same as scroll-padding-top in site.css, plus a little air).
-    const to = target ? target.getBoundingClientRect().top + window.scrollY - 88 : 0;
-    if (lenis) lenis.scrollTo(to, { duration: 1.1 });
+    if (target && target.tagName === "DETAILS" && !target.open) target.open = true;
+    const to = target ? target.getBoundingClientRect().top + window.scrollY - 84 : 0;
+    if (lenis) lenis.scrollTo(to, { duration: 1.0 });
     else if (target) target.scrollIntoView();
     else window.scrollTo(0, 0);
     history.pushState(null, "", href);
   });
 }
 
-// ---- Arriving as you reach it----------------------------------------------------------------------
+// ---- Scroll reveal, reading progress, parallax & active nav link --------------------------------
 
 const revealables = document.querySelectorAll("[data-reveal]");
 for (const group of document.querySelectorAll("[data-reveal-group]")) {
-  const children = group.querySelectorAll(":scope > [data-reveal]");
-  children.forEach((child, index) => child.style.setProperty("--stagger", `${Math.min(index * 70, 420)}ms`));
+  group.querySelectorAll(":scope > [data-reveal]").forEach((child, i) => {
+    child.style.setProperty("--stagger", `${Math.min(i * 65, 360)}ms`);
+  });
 }
+
 if (REDUCED || !("IntersectionObserver" in window)) {
-  for (const element of revealables) element.classList.add("is-in");
+  for (const el of revealables) el.classList.add("is-in");
 } else {
-  const seen = new IntersectionObserver(
+  const revealObserver = new IntersectionObserver(
     (entries) => {
       for (const entry of entries) {
         if (!entry.isIntersecting) continue;
         entry.target.classList.add("is-in");
-        seen.unobserve(entry.target);
+        revealObserver.unobserve(entry.target);
       }
     },
-    { rootMargin: "0px 0px -8% 0px", threshold: 0.15 },
+    { rootMargin: "0px 0px -6% 0px", threshold: 0.08 },
   );
-  for (const element of revealables) seen.observe(element);
+  for (const el of revealables) revealObserver.observe(el);
 }
-
-// ---- Parallax and the reading progress --------------------------------------------------------------
 
 const progress = document.querySelector(".nav__progress");
 const layers = REDUCED ? [] : [...document.querySelectorAll("[data-parallax]")];
@@ -837,20 +747,24 @@ function onScroll() {
   }
   for (const layer of layers) {
     const box = layer.parentElement.getBoundingClientRect();
-    const offset = clamp((box.top + box.height / 2 - window.innerHeight / 2) * (parseFloat(layer.dataset.parallax) || 0), -36, 36);
+    const offset = clamp(
+      (box.top + box.height / 2 - window.innerHeight / 2) * (parseFloat(layer.dataset.parallax) || 0),
+      -28,
+      28,
+    );
     layer.style.transform = `translate3d(0, ${offset.toFixed(1)}px, 0)`;
   }
 }
 
-if (layers.length || progress) {
-  let waiting = false;
+if (progress || layers.length) {
+  let pending = false;
   window.addEventListener(
     "scroll",
     () => {
-      if (waiting) return;
-      waiting = true;
+      if (pending) return;
+      pending = true;
       requestAnimationFrame(() => {
-        waiting = false;
+        pending = false;
         onScroll();
       });
     },
@@ -859,79 +773,39 @@ if (layers.length || progress) {
   onScroll();
 }
 
-// ---- The section you are in -------------------------------------------------------------------------
-
-const navLinks = new Map([...document.querySelectorAll(".nav__links a")].map((link) => [link.getAttribute("href").slice(1), link]));
+const navLinks = new Map(
+  [...document.querySelectorAll(".nav__links a")].map((link) => [link.getAttribute("href").slice(1), link]),
+);
 if (navLinks.size && "IntersectionObserver" in window) {
-  const current = new IntersectionObserver(
+  const spy = new IntersectionObserver(
     (entries) => {
       for (const entry of entries) {
-        const link = navLinks.get(entry.target.id);
         if (!entry.isIntersecting) continue;
         for (const other of navLinks.values()) other.removeAttribute("aria-current");
-        // The hero is watched too, so that back at the top no section is the current one.
-        if (link) link.setAttribute("aria-current", "true");
+        const match = navLinks.get(entry.target.id);
+        if (match) match.setAttribute("aria-current", "true");
       }
     },
-    { rootMargin: "-45% 0px -50% 0px" },
+    { rootMargin: "-42% 0px -52% 0px" },
   );
   for (const id of navLinks.keys()) {
-    const section = document.getElementById(id);
-    if (section) current.observe(section);
+    const sec = document.getElementById(id);
+    if (sec) spy.observe(sec);
   }
-  const hero = document.querySelector(".hero");
-  if (hero) current.observe(hero);
+  for (const sel of [".hero", ".strip", "#roadmap", "#download", ".closing"]) {
+    const el = document.querySelector(sel);
+    if (el) spy.observe(el);
+  }
 }
 
-// ---- The ticker ----------------------------------------------------------------------------------------
-
-const ticker = document.querySelector(".ticker__track");
-if (ticker && !REDUCED) {
-  const group = ticker.querySelector(".ticker__group");
-  const copy = group.cloneNode(true);
-  copy.setAttribute("aria-hidden", "true");
-  ticker.appendChild(copy);
-}
-
-// ---- Numbers that count up, once they come into view --------------------------------------------------
-
-const counters = document.querySelectorAll("[data-count]");
-if (counters.length && !REDUCED && "IntersectionObserver" in window) {
-  const counted = new IntersectionObserver(
-    (entries) => {
-      for (const entry of entries) {
-        if (!entry.isIntersecting) continue;
-        counted.unobserve(entry.target);
-        count(entry.target, Number(entry.target.dataset.count) || 0, whole(entry.target), 900);
-      }
-    },
-    { threshold: 0.6 },
-  );
-  for (const node of counters) counted.observe(node);
-}
-
-// ---- Things that reply to the cursor ------------------------------------------------------------------
+// ---- Subtle magnetic buttons --------------------------------------------------------------------
 
 if (FINE_POINTER && !REDUCED) {
-  const frame = document.querySelector(".window");
-  const stage = frame?.closest(".hero__visual");
-  if (frame && stage) {
-    stage.addEventListener("pointermove", (event) => {
-      const box = frame.getBoundingClientRect();
-      const x = (event.clientX - box.left) / box.width - 0.5;
-      const y = (event.clientY - box.top) / box.height - 0.5;
-      frame.style.transform = `perspective(1100px) rotateX(${(-y * 3).toFixed(2)}deg) rotateY(${(x * 4).toFixed(2)}deg)`;
-    });
-    stage.addEventListener("pointerleave", () => {
-      frame.style.transform = "";
-    });
-  }
-
   for (const button of document.querySelectorAll("[data-magnetic]")) {
     button.addEventListener("pointermove", (event) => {
       const box = button.getBoundingClientRect();
-      const x = (event.clientX - box.left - box.width / 2) * 0.16;
-      const y = (event.clientY - box.top - box.height / 2) * 0.2;
+      const x = (event.clientX - box.left - box.width / 2) * 0.12;
+      const y = (event.clientY - box.top - box.height / 2) * 0.16;
       button.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
     });
     button.addEventListener("pointerleave", () => {
@@ -940,13 +814,11 @@ if (FINE_POINTER && !REDUCED) {
   }
 }
 
-// ---- Questions that open and close smoothly ------------------------------------------------------------
+// ---- Smooth FAQ accordion folding ---------------------------------------------------------------
 
 if (!REDUCED) {
   for (const item of document.querySelectorAll("details")) {
     item.querySelector("summary")?.addEventListener("click", (event) => {
-      // A closed details does not render its answer, so there is nothing to animate from:
-      // open it held shut for one frame, then let it unfold.
       if (!item.open) {
         event.preventDefault();
         item.classList.add("opening");
@@ -954,13 +826,12 @@ if (!REDUCED) {
         requestAnimationFrame(() => requestAnimationFrame(() => item.classList.remove("opening")));
         return;
       }
-      // Closing: let the answer fold up first, then let the browser hide it.
       event.preventDefault();
       item.classList.add("closing");
       setTimeout(() => {
         item.open = false;
         item.classList.remove("closing");
-      }, 280);
+      }, 260);
     });
   }
 }

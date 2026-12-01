@@ -3,23 +3,23 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>DAWcord — Track your studio time, and show it on Discord</title>
+    <title>DAWcord — Track your studio time and show it on Discord</title>
     <meta
       name="description"
-      content="DAWcord keeps a record of every session in FL Studio, Ableton Live or Pro Tools: the hours, the projects, the streaks, and a share card. It also shows what you are working on as Discord Rich Presence. Free, open source, Windows, no telemetry."
+      content="A lightweight Windows tray app that logs every session in FL Studio, Ableton Live, and Pro Tools — and shows the project you are making as Discord Rich Presence. Free, open source, 100% local."
     />
 
     <link rel="canonical" href="https://dawcord.carletti.work/" />
     <link rel="icon" type="image/svg+xml" href="img/dawcord-icon.svg" />
     <meta name="theme-color" content="#15191e" />
-    <meta name="color-scheme" content="dark" />
+    <meta name="color-scheme" content="dark light" />
 
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="DAWcord" />
-    <meta property="og:title" content="DAWcord — Your studio, on the record" />
+    <meta property="og:title" content="DAWcord — Track your studio time. Show it on Discord." />
     <meta
       property="og:description"
-      content="Keep a record of every session in your DAW: the hours, the projects, the streaks, all on your computer. And show the project you're working on in Discord."
+      content="A lightweight Windows tray app that logs every session in FL Studio, Ableton Live, and Pro Tools — and shows what you are working on as Discord Rich Presence."
     />
     <meta property="og:url" content="https://dawcord.carletti.work/" />
     <meta property="og:image" content="https://dawcord.carletti.work/img/share-card.png" />
@@ -27,13 +27,13 @@
     <meta property="og:image:height" content="630" />
     <meta
       property="og:image:alt"
-      content="A DAWcord share card: 14 hours 35 minutes in the studio over the last 7 days"
+      content="A DAWcord weekly share card showing 14 hours 35 minutes in the studio"
     />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="DAWcord — Your studio, on the record" />
+    <meta name="twitter:title" content="DAWcord — Track your studio time. Show it on Discord." />
     <meta
       name="twitter:description"
-      content="Keep a record of every session in your DAW: the hours, the projects, the streaks, all on your computer. And show the project you're working on in Discord."
+      content="A lightweight Windows tray app that logs every session in FL Studio, Ableton Live, and Pro Tools — and shows what you are working on as Discord Rich Presence."
     />
     <meta name="twitter:image" content="https://dawcord.carletti.work/img/share-card.png" />
 
@@ -44,7 +44,7 @@
         "name": "DAWcord",
         "operatingSystem": "Windows 10, Windows 11",
         "applicationCategory": "MultimediaApplication",
-        "description": "DAWcord keeps a record of every session in FL Studio, Ableton Live or Pro Tools: the hours, the projects, the streaks, and a share card. It also shows what you are working on as Discord Rich Presence.",
+        "description": "A lightweight Windows tray app that logs every session in FL Studio, Ableton Live, and Pro Tools and displays what you are working on as Discord Rich Presence.",
         "offers": { "@type": "Offer", "price": "0", "priceCurrency": "EUR" },
         "author": { "@type": "Person", "name": "Marcello Carletti", "url": "https://dawcord.carletti.work/" },
         "downloadUrl": "https://dawcord.carletti.work/download/installer",
@@ -57,24 +57,30 @@
     <link rel="stylesheet" href="site.css" />
   </head>
   <body>
-    <a class="skip" href="#main">Skip to the content</a>
+    <a class="skip" href="#main">Skip to content</a>
 
     <header class="nav">
       <div class="wrap nav__row">
-        <a class="nav__brand" href="/" aria-label="DAWcord, home">
-          <img src="img/dawcord-mark.svg" alt="" width="24" height="27" />
-          <span class="word"><b>DAW</b><span>cord</span></span>
-        </a>
+        <div class="nav__left">
+          <a class="nav__brand" href="/" aria-label="DAWcord home">
+            <img src="img/dawcord-mark.svg" alt="" width="24" height="27" />
+            <span class="word"><b>DAW</b><span>cord</span></span>
+          </a>
+          <a class="nav__ver" href="#download" title="Latest Windows release">
+            <i class="live-dot" aria-hidden="true"></i>
+            <span data-latest-version>v2.0.3</span>
+          </a>
+        </div>
+
         <nav class="nav__links" aria-label="Sections">
-          <a href="#statistics">Statistics</a>
-          <a href="#discord">Discord</a>
-          <a href="#daws">DAWs</a>
-          <a href="#soon">3.0</a>
+          <a href="#features">Features</a>
+          <a href="#screens">Screens</a>
+          <a href="#customize">Customize</a>
           <a href="#faq">FAQ</a>
         </nav>
+
         <div class="nav__actions">
-          <a class="btn btn--ghost" href="https://github.com/absxl/DAWcord">Source</a>
-          <a class="btn btn--ghost" href="https://discord.gg/jeM65U49Rt">Discord</a>
+          <a class="btn btn--ghost" href="https://github.com/absxl/DAWcord">GitHub</a>
           <a class="btn btn--primary" href="#download">Download</a>
         </div>
       </div>
@@ -82,680 +88,818 @@
     </header>
 
     <main id="main">
+      <!-- HERO -->
       <section class="hero">
-        <canvas class="hero__wave" aria-hidden="true" data-parallax="-0.12"></canvas>
-        <div class="wrap hero__grid">
-          <div class="hero__text">
-            <p class="eyebrow">Free · open source · Windows 10 and 11</p>
-            <h1>Your studio, on&nbsp;the&nbsp;record.</h1>
-            <p class="lead">
-              DAWcord keeps a record of every session in FL Studio, Ableton Live and Pro Tools: the hours, the
-              projects, the streaks. It all stays on your computer. And if you like, it shows what you're working
-              on in Discord.
+        <canvas class="hero__wave" aria-hidden="true" data-parallax="-0.08"></canvas>
+        <div class="wrap hero__inner">
+          <div class="hero__copy">
+            <p class="hero__pill">
+              <i class="live-dot" aria-hidden="true"></i>
+              Free &amp; open source · Windows 10 &amp; 11 · MIT
+            </p>
+            <h1>Track your studio time.<br />Show it on Discord.</h1>
+            <p class="lead hero__lead">
+              A lightweight Windows tray app that logs every session in FL Studio, Ableton Live, and Pro Tools —
+              and displays the project you're making as Discord Rich Presence.
             </p>
             <div class="hero__actions">
               <a class="btn btn--primary btn--big" data-magnetic href="/download/installer">
-                <img src="img/icons/download.svg" alt="" width="20" height="20" />
-                Download installer · 3.4 MB
+                <svg class="ico" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M12 4.25v11M7.25 10.75 12 15.5l4.75-4.75M5 19.75h14" />
+                </svg>
+                Download for Windows
               </a>
-              <a class="btn btn--big" href="/download/portable">Portable · 8.1 MB</a>
+              <a class="btn btn--soft btn--big" href="https://github.com/absxl/DAWcord">
+                <svg class="ico" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M12 3.5 14.6 8.8l5.9.85-4.25 4.15 1 5.85L12 16.9l-5.25 2.75 1-5.85L3.5 9.65l5.9-.85L12 3.5Z" />
+                </svg>
+                Star on GitHub
+              </a>
             </div>
-            <p class="fine">
-              Installer 3.4 MB · no administrator rights · signed updates ·
-              <a href="https://github.com/absxl/DAWcord/blob/main/LICENSE">MIT licence</a>
+            <p class="fine hero__meta">
+              <span data-dl-size="installer">3.4 MB</span> installer ·
+              <a href="#download">Portable build</a> · No account · 100% local
             </p>
           </div>
 
-          <div class="hero__visual">
-            <div class="switch" role="group" aria-label="The colours of each DAW">
-              <div class="switch__pill" aria-hidden="true"></div>
-              <button type="button" class="switch__chip" data-daw="fl_studio" aria-pressed="true">
-                <img src="img/daw/fl_studio.png" alt="" width="20" height="20" />FL Studio
+          <div class="hero__stage">
+            <div class="daw-switch" role="group" aria-label="Preview by DAW">
+              <div class="daw-switch__pill" aria-hidden="true"></div>
+              <button type="button" class="daw-switch__btn" data-accent-pick="fl_studio" aria-pressed="true">
+                <img src="img/daw/fl_studio.png" alt="" width="18" height="18" />FL Studio
               </button>
-              <button type="button" class="switch__chip" data-daw="ableton" aria-pressed="false">
-                <img src="img/daw/ableton_live.png" alt="" width="20" height="20" />Ableton Live
+              <button type="button" class="daw-switch__btn" data-accent-pick="ableton" aria-pressed="false">
+                <img src="img/daw/ableton_live.png" alt="" width="18" height="18" />Ableton Live
               </button>
-              <button type="button" class="switch__chip" data-daw="pro_tools" aria-pressed="false">
-                <img src="img/daw/pro_tools.png" alt="" width="20" height="20" />Pro Tools
+              <button type="button" class="daw-switch__btn" data-accent-pick="pro_tools" aria-pressed="false">
+                <img src="img/daw/pro_tools.png" alt="" width="18" height="18" />Pro Tools
               </button>
             </div>
 
-            <!-- A week of statistics, built on the page. site.js fills it in, and swaps it with the DAW. -->
-            <figure class="window board">
-              <div class="board__head">
-                <span class="board__dots" aria-hidden="true"><i></i><i></i><i></i></span>
-                <span class="caption">Statistics</span>
-                <span class="caption board__range">Last 7 days</span>
+            <div class="stage-card">
+              <!-- Left: Live Session Tracker -->
+              <div class="stage-pane stage-pane--app">
+                <div class="stage-pane__head">
+                  <span class="stage-label">
+                    <svg class="ico ico--sm" viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M4 20h16M7 20v-7M12 20V5.5M17 20v-10.5" />
+                    </svg>
+                    DAWcord · Studio Tracker
+                  </span>
+                  <span class="status-chip">
+                    <i class="live-dot" aria-hidden="true"></i>
+                    Auto · Playing
+                  </span>
+                </div>
+
+                <div class="stage-session">
+                  <img class="stage-session__icon" data-sync-art src="img/daw/fl_studio.png" alt="" width="44" height="44" />
+                  <div class="stage-session__info">
+                    <strong class="stage-session__project" data-sync-project>Houdini.flp</strong>
+                    <span class="stage-session__sub">
+                      <span data-sync-daw>FL Studio</span> · <span data-sync-status>Mixing</span>
+                    </span>
+                  </div>
+                  <div class="stage-session__clock" aria-label="Current session elapsed">
+                    <span class="caption">Session</span>
+                    <strong data-sync-elapsed>03:47</strong>
+                  </div>
+                </div>
+
+                <div class="stage-metrics">
+                  <div class="stage-metric">
+                    <span class="caption">Last 7 days</span>
+                    <strong><span data-hero-hours>14</span>h <span data-hero-mins>37</span>m</strong>
+                    <em class="delta" data-hero-change data-direction="up">+19% vs. prior</em>
+                  </div>
+                  <div class="stage-metric">
+                    <span class="caption">Sessions</span>
+                    <strong data-hero-sessions>31</strong>
+                    <em>logged locally</em>
+                  </div>
+                  <div class="stage-metric">
+                    <span class="caption">Streak</span>
+                    <strong><span data-hero-streak>5</span> days</strong>
+                    <em data-hero-projects>5 projects</em>
+                  </div>
+                </div>
+
+                <div class="stage-spark">
+                  <div class="stage-spark__head">
+                    <span class="caption">This week</span>
+                    <span class="caption" data-week-range>Last 7 days</span>
+                  </div>
+                  <div class="spark-bars" role="img" aria-label="Example daily studio hours over the last 7 days" data-hero-bars></div>
+                </div>
               </div>
-              <div class="board__sheet">
-                <div class="board__main">
-                  <div class="board__figure">
-                    <span class="caption">Time in range</span>
-                    <strong class="figure"><span data-week="hours">14</span><i>h</i><span data-week="minutes">37</span><i>m</i></strong>
-                    <div class="figure__notes">
-                      <span class="figure__label">in the studio</span>
-                      <span class="figure__change" data-week="change" data-direction="up">+19% vs. the week before</span>
+
+              <!-- Right: Live Discord Rich Presence -->
+              <div class="stage-pane stage-pane--discord">
+                <div class="stage-pane__head">
+                  <span class="stage-label">
+                    <svg class="ico ico--sm" viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M5 12h2.5l2-5 4 10 2.5-5H19" />
+                    </svg>
+                    Discord Rich Presence
+                  </span>
+                  <span class="caption">Live on your profile</span>
+                </div>
+
+                <div class="dc-popout">
+                  <div class="dc-popout__user">
+                    <span class="dc-avatar" aria-hidden="true"></span>
+                    <div>
+                      <b>absol</b>
+                      <span>Online</span>
                     </div>
                   </div>
-                  <div class="board__chart">
-                    <span class="caption">Sessions over time</span>
-                    <div class="bars" role="img" aria-label="Sessions over the last seven days, the longest today" data-bars></div>
-                    <div class="axis" aria-hidden="true"><span data-week-from>Mon 23 Nov</span><span>Today</span></div>
-                  </div>
-                </div>
-                <div class="board__foot">
-                  <div class="chart">
-                    <span class="caption">Last 12 weeks</span>
-                    <div class="heatmap">
-                      <div class="heatmap__days" aria-hidden="true"><span>Mon</span><span>Wed</span><span>Fri</span></div>
-                      <div class="heat" role="img" aria-label="Hours per day over the last twelve weeks" data-heat></div>
-                      <div class="heatmap__months" aria-hidden="true" data-heat-months><span style="grid-column: 1">Sept</span><span style="grid-column: 5">Oct</span><span style="grid-column: 9">Nov</span></div>
-                    </div>
-                  </div>
-                  <dl class="minis">
-                    <div class="mini"><dt>Sessions</dt><dd data-week="sessions">31</dd></div>
-                    <div class="mini"><dt>Projects</dt><dd data-week="projects">5</dd></div>
-                    <div class="mini"><dt>Day streak</dt><dd data-week="streak">5</dd></div>
-                  </dl>
-                </div>
-              </div>
-            </figure>
-            <p class="fine switch__note">An example week, in the colours of the DAW you pick.</p>
-          </div>
-        </div>
-      </section>
-
-      <div class="ticker" aria-hidden="true">
-        <div class="ticker__track">
-          <div class="ticker__group">
-              <span class="ticker__item">Hours</span>
-              <span class="ticker__item">Sessions</span>
-              <span class="ticker__item">Projects</span>
-              <span class="ticker__item">Streaks</span>
-              <span class="ticker__item">Records</span>
-              <span class="ticker__item">Days</span>
-              <span class="ticker__item">Weeks</span>
-              <span class="ticker__item">Months</span>
-              <span class="ticker__item">Years</span>
-              <span class="ticker__item">FL Studio</span>
-              <span class="ticker__item">Ableton Live</span>
-              <span class="ticker__item">Pro Tools</span>
-          </div>
-        </div>
-      </div>
-
-      <section class="band" aria-label="At a glance">
-        <div class="wrap band__grid" data-reveal-group>
-          <div class="band__item" data-reveal>
-            <strong><span data-count="3">3</span></strong>
-            <span>DAWs found on their own</span>
-          </div>
-          <div class="band__item" data-reveal>
-            <strong><span data-count="100">100</span>%</strong>
-            <span>on your computer, never uploaded</span>
-          </div>
-          <div class="band__item" data-reveal>
-            <strong>0</strong>
-            <span>accounts, ads or trackers</span>
-          </div>
-          <div class="band__item" data-reveal>
-            <strong><span data-count="33">33</span> MB</strong>
-            <span>in the tray, window closed</span>
-          </div>
-        </div>
-      </section>
-
-      <section class="section section--alt" id="statistics">
-        <div class="wrap">
-          <div class="section__head" data-reveal>
-            <p class="eyebrow">Statistics</p>
-            <h2>Where your time goes</h2>
-            <p class="lead">
-              Every session is written to a file on your computer, and nothing else. This is the page itself,
-              working on an example: pick a range and a DAW, and every figure, chart and row follows.
-            </p>
-            <div class="stat-tools" data-reveal>
-              <div class="chips" role="group" aria-label="The range">
-                <button type="button" class="chip" data-range="7" aria-pressed="true">7 days</button>
-                <button type="button" class="chip" data-range="30" aria-pressed="false">30 days</button>
-                <button type="button" class="chip" data-range="84" aria-pressed="false">12 weeks</button>
-                <button type="button" class="chip" data-range="365" aria-pressed="false">Year</button>
-              </div>
-              <div class="chips" role="group" aria-label="The DAW">
-                <button type="button" class="chip" data-daw-filter="all" aria-pressed="true">All DAWs</button>
-                <button type="button" class="chip" data-daw-filter="0" aria-pressed="false">
-                  <img src="img/daw/fl_studio.png" alt="" width="18" height="18" />FL Studio
-                </button>
-                <button type="button" class="chip" data-daw-filter="1" aria-pressed="false">
-                  <img src="img/daw/ableton_live.png" alt="" width="18" height="18" />Ableton Live
-                </button>
-                <button type="button" class="chip" data-daw-filter="2" aria-pressed="false">
-                  <img src="img/daw/pro_tools.png" alt="" width="18" height="18" />Pro Tools
-                </button>
-              </div>
-            </div>
-          </div>
-
-          <!-- The four figures, each against the period before. -->
-          <div class="kpis" data-reveal>
-            <div class="kpi">
-              <span class="caption">Time in range</span>
-              <span class="kpi__value" data-kpi="total">—</span>
-              <span class="kpi__delta" data-kpi-delta="total"></span>
-            </div>
-            <div class="kpi">
-              <span class="caption">Time playing</span>
-              <span class="kpi__value" data-kpi="active">—</span>
-              <span class="kpi__delta" data-kpi-delta="active"></span>
-            </div>
-            <div class="kpi">
-              <span class="caption">Sessions</span>
-              <span class="kpi__value" data-kpi="sessions">—</span>
-              <span class="kpi__delta" data-kpi-delta="sessions"></span>
-            </div>
-            <div class="kpi">
-              <span class="caption">Projects</span>
-              <span class="kpi__value" data-kpi="projects">—</span>
-              <span class="kpi__delta" data-kpi-delta="projects"></span>
-            </div>
-          </div>
-
-          <!-- The shape of the time: the days, the twelve weeks, the hours you keep. -->
-          <div class="stat-grid" data-reveal-group>
-            <figure class="rack" data-reveal>
-              <figcaption class="rack__head">
-                <span class="caption">Sessions over time</span>
-                <span class="caption" data-bars-note></span>
-              </figcaption>
-              <div class="rack__body">
-                <div class="bars" role="img" data-stat-bars aria-label="Minutes in the studio, one bar per day"></div>
-                <div class="axis" aria-hidden="true"><span data-bars-from></span><span>Today</span></div>
-              </div>
-            </figure>
-            <figure class="rack" data-reveal>
-              <figcaption class="rack__head">
-                <span class="caption">Last 12 weeks</span>
-                <span class="caption">Hours per day</span>
-              </figcaption>
-              <div class="rack__body">
-                <div class="heatmap">
-                  <div class="heatmap__days" aria-hidden="true"><span>Mon</span><span>Wed</span><span>Fri</span></div>
-                  <div class="heat" role="img" aria-label="Hours per day over the last twelve weeks" data-heat2></div>
-                  <div class="heatmap__months" aria-hidden="true" data-heat2-months></div>
-                </div>
-              </div>
-            </figure>
-            <figure class="rack rack--wide" data-reveal>
-              <figcaption class="rack__head">
-                <span class="caption">When you work</span>
-                <span class="caption">Hours of the day, midnight to midnight</span>
-              </figcaption>
-              <div class="rack__body">
-                <div class="hours" role="img" aria-label="Minutes per hour of the day, midnight to midnight">
-                  <div class="hours__bars" data-hours></div>
-                  <div class="hours__axis" aria-hidden="true">
-                    <span>0:00</span><span>6:00</span><span>12:00</span><span>18:00</span><span>24:00</span>
-                  </div>
-                </div>
-              </div>
-            </figure>
-          </div>
-
-          <!-- The detail: the records, the projects and DAWs, the sessions themselves. -->
-          <div class="stat-grid" data-reveal-group>
-            <figure class="rack rack--wide" data-reveal>
-              <figcaption class="rack__head">
-                <span class="caption">Records</span>
-              </figcaption>
-              <div class="rack__body">
-                <div class="records">
-                  <div class="record"><span class="caption">Streak</span><span class="record__value" data-record="streak">—</span><span class="record__note"></span></div>
-                  <div class="record"><span class="caption">Longest streak</span><span class="record__value" data-record="longestStreak">—</span><span class="record__note"></span></div>
-                  <div class="record"><span class="caption">Longest day</span><span class="record__value" data-record="longestDay">—</span><span class="record__note" data-record-note="longestDay"></span></div>
-                  <div class="record"><span class="caption">Longest session</span><span class="record__value" data-record="longestSession">—</span><span class="record__note" data-record-note="longestSession"></span></div>
-                  <div class="record"><span class="caption">Busiest hour</span><span class="record__value" data-record="busiestHour">—</span><span class="record__note" data-record-note="busiestHour"></span></div>
-                </div>
-              </div>
-            </figure>
-            <figure class="rack" data-reveal>
-              <figcaption class="rack__head">
-                <span class="caption">Time per project</span>
-              </figcaption>
-              <div class="rack__body" data-projects></div>
-            </figure>
-            <figure class="rack" data-reveal>
-              <figcaption class="rack__head">
-                <span class="caption">Time per DAW</span>
-              </figcaption>
-              <div class="rack__body" data-daw-rows></div>
-            </figure>
-            <figure class="rack rack--wide" data-reveal>
-              <figcaption class="rack__head">
-                <span class="caption">Sessions</span>
-                <span class="caption" data-sessions-note></span>
-              </figcaption>
-              <div class="rack__body">
-                <div class="sessions__bar">
-                  <input class="sessions__search" type="search" data-sessions-search placeholder="Search projects" aria-label="Search projects" />
-                </div>
-                <div class="table-wrap">
-                  <table class="table">
-                    <thead>
-                      <tr><th>Project</th><th>DAW</th><th>Started</th><th class="num">Duration</th></tr>
-                    </thead>
-                    <tbody data-sessions></tbody>
-                  </table>
-                </div>
-              </div>
-            </figure>
-          </div>
-        </div>
-      </section>
-
-      <section class="section" id="share">
-        <div class="wrap split">
-          <div data-reveal>
-            <p class="eyebrow">Share</p>
-            <h2>Your week as a card.</h2>
-            <p class="lead">
-              One card with the week's figures, drawn in your DAW's colours, on your computer. Save it, copy it
-              as a picture, or copy a few lines of text for wherever a picture does not go.
-            </p>
-            <ul class="points">
-              <li>Save the image, or copy it straight to the clipboard.</li>
-              <li>The same week as a few lines of text, if you'd rather.</li>
-              <li>The card is drawn on your computer. Nothing is uploaded.</li>
-            </ul>
-          </div>
-          <figure class="share__card" data-reveal>
-            <img src="img/share-card.png" width="1200" height="630" alt="A share card: 14 hours 35 minutes in the studio over the last 7 days, with sessions, projects, a streak, the top project and a heatmap" loading="lazy" />
-            <figcaption>A share card, made on your computer.</figcaption>
-          </figure>
-        </div>
-      </section>
-
-      <section class="section section--ruled" id="discord">
-        <div class="wrap split">
-          <div data-reveal>
-            <p class="eyebrow">On your Discord profile</p>
-            <h2>And on your profile.</h2>
-            <p class="lead">
-              The project, your status, and how long you've been at it. The preview in the app is the card
-              itself: what you see is exactly what they see.
-            </p>
-            <ul class="points">
-              <li>Templates with <code>{project}</code>, <code>{status}</code> and <code>{time}</code>.</li>
-              <li>Up to two buttons on the card, and your own artwork.</li>
-              <li>Playing, idle, or Auto, which follows the sound your DAW outputs.</li>
-              <li>A custom name, when a project's file name is not what you want to show.</li>
-            </ul>
-            <a class="link" href="https://github.com/absxl/DAWcord/blob/main/docs/discord-assets/upload-guide.png"
-              >How to add the artwork to Discord<span aria-hidden="true"> →</span></a
-            >
-          </div>
-          <div class="demo" data-reveal aria-label="An example of the card on Discord">
-            <div class="demo__head">
-              <span class="demo__avatar" aria-hidden="true"></span>
-              <span class="demo__user">absol</span>
-              <span class="demo__when">Today at 21:22</span>
-            </div>
-            <div class="demo__popout">
-              <div class="demo__section">Playing a game <span aria-hidden="true">▾</span></div>
-              <div class="demo__card">
-                <div class="demo__bar" aria-hidden="true"></div>
-                <div class="demo__body">
-                  <img id="demo-art" src="img/daw/fl_studio.png" alt="" width="96" height="96" />
-                  <div class="demo__text">
-                    <div class="demo__game" id="demo-daw">FL Studio</div>
-                    <div class="demo__details" id="demo-project">Houdini.flp</div>
-                    <div class="demo__state" id="demo-status">Mixing</div>
-                    <div class="demo__elapsed">
-                      <i aria-hidden="true"></i>3:47 elapsed
+                  <div class="dc-card">
+                    <div class="dc-card__bar" aria-hidden="true"></div>
+                    <div class="dc-card__inner">
+                      <div class="dc-card__eyebrow">Playing</div>
+                      <div class="dc-card__row">
+                        <img class="dc-card__art" data-sync-art src="img/daw/fl_studio.png" alt="" width="68" height="68" />
+                        <div class="dc-card__text">
+                          <strong data-sync-daw>FL Studio</strong>
+                          <span data-sync-project>Houdini.flp</span>
+                          <span data-sync-status>Mixing</span>
+                          <span class="dc-card__time"><i aria-hidden="true"></i><em data-sync-elapsed-long>3:47 elapsed</em></span>
+                        </div>
+                      </div>
+                      <div class="dc-card__btn" aria-hidden="true">Get DAWcord</div>
                     </div>
                   </div>
                 </div>
               </div>
             </div>
-          </div>
-        </div>
-      </section>
 
-      <section class="section section--alt" id="features">
-        <div class="wrap">
-          <div class="section__head" data-reveal>
-            <p class="eyebrow">Features</p>
-            <h2>Everything in one small app</h2>
-            <p class="lead">A native Windows program, built to stay out of your way while you work.</p>
-          </div>
-          <div class="features" data-reveal-group>
-            <article class="feature" data-reveal>
-              <img src="img/icons/chart.svg" alt="" width="24" height="24" />
-              <h3>Session statistics</h3>
-              <p>Time per project, DAW, day and week, with records, the hours you keep, and how this week compares to the last.</p>
-            </article>
-            <article class="feature" data-reveal>
-              <img src="img/icons/share.svg" alt="" width="24" height="24" />
-              <h3>Share cards</h3>
-              <p>A card of your week in your DAW's colours, made on your computer, to save or copy wherever you like.</p>
-            </article>
-            <article class="feature" data-reveal>
-              <img src="img/icons/waveform.svg" alt="" width="24" height="24" />
-              <h3>Rich Presence for three DAWs</h3>
-              <p>FL Studio, Ableton Live and Pro Tools are found on their own. When several are open, the one in front is shown.</p>
-            </article>
-            <article class="feature" data-reveal>
-              <img src="img/icons/palette.svg" alt="" width="24" height="24" />
-              <h3>The colours of your DAW</h3>
-              <p>FL Studio orange, Ableton amber, Pro Tools steel blue. In dark, light or OLED, with more themes to come.</p>
-            </article>
-            <article class="feature" data-reveal>
-              <img src="img/icons/sparkle.svg" alt="" width="24" height="24" />
-              <h3>Auto mode</h3>
-              <p>Follows the sound your DAW outputs and goes idle after a quiet spell, so the card is right without a click.</p>
-            </article>
-            <article class="feature" data-reveal>
-              <img src="img/icons/sliders.svg" alt="" width="24" height="24" />
-              <h3>Your own words</h3>
-              <p>Eight statuses and three of your own, templates for both lines of the card, and up to two buttons.</p>
-            </article>
-            <article class="feature" data-reveal>
-              <img src="img/icons/power.svg" alt="" width="24" height="24" />
-              <h3>Lives in the tray</h3>
-              <p>Close the window and it keeps running on 33 MB. It comes back with a click or a shortcut you choose.</p>
-            </article>
-            <article class="feature" data-reveal>
-              <img src="img/icons/shield.svg" alt="" width="24" height="24" />
-              <h3>Signed updates</h3>
-              <p>From GitHub, Stable or Beta, with the release notes before anything is installed, and a way back.</p>
-            </article>
-            <article class="feature" data-reveal>
-              <img src="img/icons/keyboard.svg" alt="" width="24" height="24" />
-              <h3>Shortcuts that make sense</h3>
-              <p><kbd>Esc</kbd> hides the window, <kbd>Ctrl</kbd> <kbd>,</kbd> opens Settings, <kbd>Ctrl</kbd> <kbd>1</kbd> to <kbd>5</kbd> switch pages.</p>
-            </article>
-          </div>
-          <div class="themes" data-reveal-group>
-            <figure class="themes__item" data-reveal>
-              <img src="img/settings-light.png" width="1120" height="760" alt="The settings page in the light theme" loading="lazy" />
-              <figcaption>Light</figcaption>
-            </figure>
-            <figure class="themes__item" data-reveal>
-              <img src="img/dashboard-oled.png" width="1120" height="760" alt="The dashboard in the OLED theme, pure black" loading="lazy" />
-              <figcaption>OLED</figcaption>
-            </figure>
-          </div>
-        </div>
-      </section>
-
-      <section class="section" id="daws">
-        <div class="wrap">
-          <div class="section__head" data-reveal>
-            <p class="eyebrow">DAWs</p>
-            <h2>Three today, more to come</h2>
-            <p class="lead">Each one brings its detection and its colours. Tell us which one is missing.</p>
-          </div>
-          <div class="daws" data-reveal-group>
-            <a class="daw" data-reveal href="https://www.image-line.com/flstudio/" data-accent-card="fl_studio">
-              <span class="daw__bar" aria-hidden="true"></span>
-              <img src="img/daw/fl_studio.png" alt="" width="80" height="80" />
-              <h3>FL Studio</h3>
-              <p>Image-Line · <code>.flp</code></p>
-            </a>
-            <a class="daw" data-reveal href="https://www.ableton.com/en/live/" data-accent-card="ableton">
-              <span class="daw__bar" aria-hidden="true"></span>
-              <img src="img/daw/ableton_live.png" alt="" width="80" height="80" />
-              <h3>Ableton Live</h3>
-              <p>Ableton · <code>.als</code></p>
-            </a>
-            <a class="daw" data-reveal href="https://www.avid.com/pro-tools" data-accent-card="pro_tools">
-              <span class="daw__bar" aria-hidden="true"></span>
-              <img src="img/daw/pro_tools.png" alt="" width="80" height="80" />
-              <h3>Pro Tools</h3>
-              <p>Avid · <code>.ptx</code></p>
-            </a>
-          </div>
-        </div>
-      </section>
-
-      <section class="section section--alt" id="soon">
-        <div class="wrap">
-          <div class="section__head" data-reveal>
-            <p class="eyebrow">Coming in 3.0</p>
-            <h2>What is on the workbench</h2>
-            <p class="lead">
-              Four things are being built for DAWcord 3.0. The drawings below are mock-ups — nothing here ships
-              until it is ready, and this page says so until it is.
+            <p class="fine stage-note">
+              Example session — switch DAWs above to see the accent, stats, and Discord card follow.
             </p>
           </div>
-          <div class="soon" data-reveal-group>
-            <article class="soon__row" data-reveal>
-              <div class="soon__text">
-                <span class="tag">In 3.0 · in development</span>
-                <h3>Your month, as a story.</h3>
-                <p class="lead">
-                  On the 1st, the month before becomes a story of slides — your hours, your top projects, a
-                  title for the way you work, and where you landed among your friends — ending in one card to
-                  keep or share. The year gets its own story on 1 December.
-                </p>
-              </div>
-              <figure class="soon__mock" data-reveal>
-                <div class="mock mock-wrap" aria-hidden="true">
-                  <div class="mock-wrap__steps"><i class="is-done"></i><i class="is-on"></i><i></i><i></i><i></i><i></i></div>
-                  <div class="mock-wrap__slide">
-                    <span class="caption">November</span>
-                    <strong class="mock-wrap__total">31h 20m</strong>
-                    <div class="mock-wrap__row"><span>Top project</span><b>Houdini.flp</b></div>
-                    <div class="mock-wrap__row"><span>Among friends</span><b>3rd of 8</b></div>
-                    <div class="mock-wrap__row"><span>How you work</span><b>The Late-Night Mixer</b></div>
-                  </div>
-                  <div class="mock-wrap__dots" aria-hidden="true"><i class="is-on"></i><i></i><i></i></div>
-                </div>
-                <figcaption class="fine">A mock-up of the wrapped story.</figcaption>
-              </figure>
-            </article>
-            <article class="soon__row soon__row--flip" data-reveal>
-              <div class="soon__text">
-                <span class="tag">In 3.0 · in development</span>
-                <h3>See where your hours put you.</h3>
-                <p class="lead">
-                  Weekly, monthly and yearly boards, each one also per DAW. Your friends first; the global
-                  boards are there for those who opt in.
-                </p>
-              </div>
-              <figure class="soon__mock" data-reveal>
-                <div class="mock mock-board" aria-hidden="true">
-                  <div class="mock-board__tabs"><span class="is-on">Weekly</span><span>Monthly</span><span>Yearly</span><span class="mock-board__daw">FL Studio</span></div>
-                  <div class="mock-board__row"><b>1</b><span>Nia</span><i style="width: 86%"></i><em>34h 12m</em></div>
-                  <div class="mock-board__row is-you"><b>2</b><span>You</span><i style="width: 78%"></i><em>31h 20m</em></div>
-                  <div class="mock-board__row"><b>3</b><span>Theo</span><i style="width: 70%"></i><em>28h 05m</em></div>
-                  <p class="mock-board__note">Global boards are opt-in.</p>
-                </div>
-                <figcaption class="fine">A mock-up of a leaderboard.</figcaption>
-              </figure>
-            </article>
-            <article class="soon__row" data-reveal>
-              <div class="soon__text">
-                <span class="tag">In 3.0 · in development</span>
-                <h3>Friends see that you're in the studio.</h3>
-                <p class="lead">
-                  Add each other, and they see your status and your DAW, your hours today and this week, and
-                  your streak. Never the project's name.
-                </p>
-              </div>
-              <figure class="soon__mock" data-reveal>
-                <div class="mock mock-friends" aria-hidden="true">
-                  <div class="mock-friend">
-                    <span class="mock-friend__avatar"></span>
-                    <div class="mock-friend__text"><b>Nia</b><span class="is-live">In the studio · FL Studio</span><span>2h 14m today · 6-day streak</span></div>
-                  </div>
-                  <div class="mock-friend">
-                    <span class="mock-friend__avatar mock-friend__avatar--b"></span>
-                    <div class="mock-friend__text"><b>Theo</b><span>Idle · Ableton Live</span><span>45m today · 2-day streak</span></div>
-                  </div>
-                </div>
-                <figcaption class="fine">A mock-up of the friends list.</figcaption>
-              </figure>
-            </article>
-            <article class="soon__row soon__row--flip" data-reveal>
-              <div class="soon__text">
-                <span class="tag">In 3.0 · in development</span>
-                <h3>A page for your studio, if you want one.</h3>
-                <p class="lead">
-                  A public page at your own link, hidden until you switch it on: your figures, your records and
-                  your wrapped cards, ready to share.
-                </p>
-              </div>
-              <figure class="soon__mock" data-reveal>
-                <div class="mock mock-profile" aria-hidden="true">
-                  <div class="mock-profile__banner"></div>
-                  <div class="mock-profile__head">
-                    <span class="mock-profile__avatar"></span>
-                    <div class="mock-profile__name"><b>absol</b><span>@absol</span></div>
-                  </div>
-                  <div class="mock-profile__stats">
-                    <div><b>31h 20m</b><span>this month</span></div>
-                    <div><b>12 days</b><span>best streak</span></div>
-                    <div><b>FL Studio</b><span>most used</span></div>
-                  </div>
-                  <div class="mock-profile__link">dawcord.carletti.work/absol</div>
-                </div>
-                <figcaption class="fine">A mock-up of a public profile.</figcaption>
-              </figure>
-            </article>
-          </div>
-          <p class="fine soon__also" data-reveal>
-            Also on the bench for 3.0: signing in with Discord — optional, the app works signed out exactly as
-            it does today — and a stricter “focused” figure that pauses after ten minutes without input.
+        </div>
+      </section>
+
+      <!-- CAPABILITY STRIP -->
+      <section class="section strip" aria-labelledby="strip-heading">
+        <div class="wrap strip__inner" data-reveal>
+          <p class="eyebrow">How it works</p>
+          <h2 id="strip-heading">Three DAWs. One tiny tray app.</h2>
+          <p class="lead strip__lead">
+            Open a project and DAWcord detects it within a second, logs your session locally, and updates your
+            Discord profile — sitting quietly in the Windows tray on 33 MB of RAM.
           </p>
-        </div>
-      </section>
-
-      <section class="section section--ruled" id="download">
-        <div class="wrap">
-          <div class="section__head" data-reveal>
-            <p class="eyebrow">Download</p>
-            <h2>Two ways to get it</h2>
-          </div>
-          <div class="downloads" data-reveal-group>
-            <article class="download" data-reveal>
-              <img src="img/icons/download.svg" alt="" width="32" height="32" />
-              <h3>Installer</h3>
-              <p class="download__file"><code>DAWcord_&lt;version&gt;_x64-setup.exe</code></p>
-              <p>3.4 MB. Installs for your Windows account, without administrator rights, and appears in the Start menu.</p>
-            </article>
-            <article class="download" data-reveal>
-              <img src="img/icons/box.svg" alt="" width="32" height="32" />
-              <h3>Portable</h3>
-              <p class="download__file"><code>DAWcord_&lt;version&gt;_x64-portable.exe</code></p>
-              <p>8.1 MB. One file to put anywhere and run. No installer, no entries in the Start menu.</p>
-            </article>
-          </div>
-          <div class="downloads__actions" data-reveal>
-            <a class="btn btn--primary btn--big" data-magnetic href="/download/installer">Download the installer</a>
-            <a class="btn btn--big" href="/download/portable">Download the portable build</a>
-            <a class="btn btn--big" href="https://github.com/absxl/DAWcord/blob/main/CHANGELOG.md">What's new</a>
-          </div>
-          <ul class="fine notes">
-            <li>Needs Microsoft Edge WebView2. Windows 11 has it; the installer fetches it on Windows 10.</li>
-            <li>SmartScreen may warn the first time, because the program is not code-signed. Choose <b>More info</b>, then <b>Run anyway</b>.</li>
-            <li>Coming from FL Discord RPC? Your settings are imported on the first start.</li>
+          <ul class="pills" aria-label="Core capabilities">
+            <li class="pill pill--daw"><img src="img/daw/fl_studio.png" alt="" width="18" height="18" />FL Studio <code>.flp</code></li>
+            <li class="pill pill--daw"><img src="img/daw/ableton_live.png" alt="" width="18" height="18" />Ableton Live <code>.als</code></li>
+            <li class="pill pill--daw"><img src="img/daw/pro_tools.png" alt="" width="18" height="18" />Pro Tools <code>.ptx</code></li>
+            <li class="pill">Session statistics</li>
+            <li class="pill">Discord Rich Presence</li>
+            <li class="pill">Auto audio detection</li>
+            <li class="pill">Weekly share cards</li>
+            <li class="pill">Dark, Light &amp; OLED</li>
+            <li class="pill">Signed auto-updates</li>
+            <li class="pill">100% local · 0 accounts</li>
           </ul>
         </div>
       </section>
 
-      <section class="section section--alt" id="faq">
+      <!-- FEATURE SHOWCASE -->
+      <section class="section section--alt" id="features">
+        <div class="wrap">
+          <div class="section__head section__head--center" data-reveal>
+            <p class="eyebrow">Features</p>
+            <h2>Made for the studio. Never in the way.</h2>
+            <p class="lead">
+              Built for producers who want accurate records of their hours and a Discord status that stays up to
+              date without touching a toggle.
+            </p>
+          </div>
+
+          <div class="feat-list">
+            <!-- 1. STATISTICS + COMPACT INTERACTIVE SANDBOX -->
+            <article class="feat feat--stack" data-reveal id="statistics">
+              <div class="feat__copy feat__copy--wide">
+                <p class="eyebrow">Statistics</p>
+                <h3>Know where your hours go.</h3>
+                <p>
+                  Every session is saved to one local database on your PC (<code>stats.db</code>) — nothing is
+                  ever uploaded. Compare any range against the period before, track streaks and top projects,
+                  and export to CSV or JSON whenever you want.
+                </p>
+              </div>
+
+              <div class="sandbox">
+                <div class="sandbox__bar">
+                  <div class="chips" role="group" aria-label="Date range">
+                    <button type="button" class="chip" data-range="7" aria-pressed="true">7 days</button>
+                    <button type="button" class="chip" data-range="30" aria-pressed="false">30 days</button>
+                    <button type="button" class="chip" data-range="84" aria-pressed="false">12 weeks</button>
+                    <button type="button" class="chip" data-range="365" aria-pressed="false">Year</button>
+                  </div>
+                  <div class="chips" role="group" aria-label="Filter by DAW">
+                    <button type="button" class="chip" data-daw-filter="all" aria-pressed="true">All DAWs</button>
+                    <button type="button" class="chip" data-daw-filter="0" aria-pressed="false">
+                      <img src="img/daw/fl_studio.png" alt="" width="16" height="16" />FL Studio
+                    </button>
+                    <button type="button" class="chip" data-daw-filter="1" aria-pressed="false">
+                      <img src="img/daw/ableton_live.png" alt="" width="16" height="16" />Ableton
+                    </button>
+                    <button type="button" class="chip" data-daw-filter="2" aria-pressed="false">
+                      <img src="img/daw/pro_tools.png" alt="" width="16" height="16" />Pro Tools
+                    </button>
+                  </div>
+                </div>
+
+                <div class="kpis">
+                  <div class="kpi">
+                    <span class="caption">Time in range</span>
+                    <strong class="kpi__val" data-kpi="total">—</strong>
+                    <span class="delta" data-kpi-delta="total"></span>
+                  </div>
+                  <div class="kpi">
+                    <span class="caption">Time playing</span>
+                    <strong class="kpi__val" data-kpi="active">—</strong>
+                    <span class="delta" data-kpi-delta="active"></span>
+                  </div>
+                  <div class="kpi">
+                    <span class="caption">Sessions</span>
+                    <strong class="kpi__val" data-kpi="sessions">—</strong>
+                    <span class="delta" data-kpi-delta="sessions"></span>
+                  </div>
+                  <div class="kpi">
+                    <span class="caption">Projects</span>
+                    <strong class="kpi__val" data-kpi="projects">—</strong>
+                    <span class="delta" data-kpi-delta="projects"></span>
+                  </div>
+                </div>
+
+                <div class="sandbox__chart">
+                  <div class="sandbox__chart-head">
+                    <span class="caption">Sessions over time</span>
+                    <span class="caption" data-bars-note>Example data</span>
+                  </div>
+                  <div class="bars" role="img" data-stat-bars aria-label="Minutes in the studio per period"></div>
+                  <div class="axis" aria-hidden="true">
+                    <span data-bars-from></span>
+                    <span>Today</span>
+                  </div>
+                </div>
+              </div>
+              <p class="fine sandbox__note">Interactive example data — try changing the range or DAW filter above.</p>
+            </article>
+
+            <!-- 2. DISCORD PRESENCE -->
+            <article class="feat feat--split" data-reveal id="discord">
+              <div class="feat__copy">
+                <p class="eyebrow">Discord Presence</p>
+                <h3>Your project, live on your profile.</h3>
+                <p>
+                  Shows your DAW, project name, status, and elapsed time automatically. Customize both lines
+                  with <code>{project}</code>, <code>{status}</code>, and <code>{time}</code>, add up to two
+                  buttons, or hide private filenames behind a custom alias.
+                </p>
+                <p>
+                  <strong>Auto mode</strong> reads Windows audio metering directly from your DAW so your card
+                  flips between Playing and Idle with zero clicks.
+                </p>
+                <a class="text-link" href="https://github.com/absxl/DAWcord/blob/main/docs/discord-assets/upload-guide.png">
+                  How to upload custom artwork to Discord →
+                </a>
+              </div>
+
+              <div class="feat__visual">
+                <div class="presence-box">
+                  <div class="chips presence-box__tabs" role="group" aria-label="Try a presence state">
+                    <button type="button" class="chip" data-presence-mode="playing" aria-pressed="true">Auto · Playing</button>
+                    <button type="button" class="chip" data-presence-mode="idle" aria-pressed="false">Auto · Idle</button>
+                    <button type="button" class="chip" data-presence-mode="alias" aria-pressed="false">Custom alias</button>
+                  </div>
+                  <div class="dc-popout">
+                    <div class="dc-card">
+                      <div class="dc-card__bar" aria-hidden="true"></div>
+                      <div class="dc-card__inner">
+                        <div class="dc-card__eyebrow">Playing</div>
+                        <div class="dc-card__row">
+                          <img class="dc-card__art" data-sync-art src="img/daw/fl_studio.png" alt="" width="72" height="72" />
+                          <div class="dc-card__text">
+                            <strong data-sync-daw>FL Studio</strong>
+                            <span id="presence-demo-line1">Houdini.flp</span>
+                            <span id="presence-demo-line2">Mixing · Audio detected</span>
+                            <span class="dc-card__time" id="presence-demo-time"><i aria-hidden="true"></i><em>3:47 elapsed</em></span>
+                          </div>
+                        </div>
+                        <div class="dc-card__btns" aria-hidden="true">
+                          <span class="dc-card__btn">Get DAWcord</span>
+                          <span class="dc-card__btn">Listen on SoundCloud</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </article>
+
+            <!-- 3. SHARE CARDS -->
+            <article class="feat feat--split feat--flip" data-reveal id="share">
+              <div class="feat__copy">
+                <p class="eyebrow">Share Cards</p>
+                <h3>Your week, ready to post.</h3>
+                <p>
+                  Generate a crisp 1200×630 summary card styled in your DAW's colours — showing hours,
+                  sessions, top project, streak, and heatmap. Save it as a PNG, copy it straight to your
+                  clipboard, or copy a neat plain-text recap.
+                </p>
+                <p class="fine">Drawn entirely on your computer. Nothing is uploaded.</p>
+              </div>
+              <figure class="feat__visual share-frame">
+                <img
+                  src="img/share-card.png"
+                  width="1200"
+                  height="630"
+                  alt="A DAWcord share card showing 14 hours 35 minutes in the studio over the last 7 days"
+                  loading="lazy"
+                />
+              </figure>
+            </article>
+
+            <!-- 4. TRAY & UPDATES -->
+            <article class="feat feat--split" data-reveal>
+              <div class="feat__copy">
+                <p class="eyebrow">Tray &amp; Updates</p>
+                <h3>33 MB in the tray. Updates itself.</h3>
+                <p>
+                  Close the window and DAWcord keeps tracking quietly in the Windows system tray. Bring it
+                  back with a click or <code>Ctrl+Shift+F</code>.
+                </p>
+                <p>
+                  Signed updates come from GitHub on the Stable or Beta channel — with release notes upfront,
+                  optional automatic installation, and a clean way to roll back.
+                </p>
+              </div>
+
+              <div class="feat__visual">
+                <div class="tray-mock" aria-label="Tray and updater overview">
+                  <div class="tray-mock__row">
+                    <span class="tray-mock__ico">
+                      <svg class="ico" viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M12 3v9M7.5 6.3a7 7 0 1 0 9 0" />
+                      </svg>
+                    </span>
+                    <div>
+                      <strong>Running in the system tray</strong>
+                      <span>33 MB RAM · Wake with <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd></span>
+                    </div>
+                    <span class="status-chip"><i class="live-dot" aria-hidden="true"></i>Live</span>
+                  </div>
+                  <div class="tray-mock__row">
+                    <span class="tray-mock__ico">
+                      <svg class="ico" viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M12 3 5 6v6c0 4.5 3 7.8 7 9 4-1.2 7-4.5 7-9V6l-7-3Z" />
+                        <path d="m9 12 2 2 4-4" />
+                      </svg>
+                    </span>
+                    <div>
+                      <strong>Signed automatic updates</strong>
+                      <span>Verified against a built-in key · Stable or Beta</span>
+                    </div>
+                    <span class="tray-mock__tag" data-latest-version>v2.0.3</span>
+                  </div>
+                  <div class="tray-mock__row">
+                    <span class="tray-mock__ico">
+                      <svg class="ico" viewBox="0 0 24 24" aria-hidden="true">
+                        <rect x="3" y="6" width="18" height="12" rx="2" />
+                        <path d="M7 10h.01M10 10h.01M13 10h.01M16 10h.01M8 14h8" />
+                      </svg>
+                    </span>
+                    <div>
+                      <strong>Fast keyboard navigation</strong>
+                      <span><kbd>Esc</kbd> hide · <kbd>Ctrl</kbd>+<kbd>,</kbd> settings · <kbd>Ctrl</kbd>+<kbd>1–5</kbd> pages</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </article>
+          </div>
+
+          <!-- AND MORE -->
+          <div class="more" data-reveal>
+            <p class="eyebrow more__eyebrow">And more</p>
+            <div class="more__grid">
+              <div class="more__item">
+                <h4>CSV &amp; JSON export</h4>
+                <p>Export any date range or back up and import your local stats file.</p>
+              </div>
+              <div class="more__item">
+                <h4>FL Discord RPC import</h4>
+                <p>Moving over from the old app? Your settings carry across on first start.</p>
+              </div>
+              <div class="more__item">
+                <h4>Custom Discord app</h4>
+                <p>Works out of the box, or plug in your own Discord Client ID for custom branding.</p>
+              </div>
+              <div class="more__item">
+                <h4>English &amp; Italian</h4>
+                <p>Built-in support for both languages, switchable inside Settings.</p>
+              </div>
+              <div class="more__item">
+                <h4>Multi-DAW switching</h4>
+                <p>Have two DAWs open at once? DAWcord follows whichever window is in front.</p>
+              </div>
+              <div class="more__item">
+                <h4>No admin rights</h4>
+                <p>Installs cleanly for your Windows user account — or run the portable build.</p>
+              </div>
+              <div class="more__item">
+                <h4>Zero telemetry</h4>
+                <p>Only talks to local Discord IPC and GitHub Releases (which you can turn off).</p>
+              </div>
+              <div class="more__item">
+                <h4>Native Rust core</h4>
+                <p>Single-threaded Rust backend for detection and audio metering; open source under MIT.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- REAL SCREENSHOTS GALLERY -->
+      <section class="section" id="screens">
+        <div class="wrap">
+          <div class="section__head section__head--center" data-reveal>
+            <p class="eyebrow">Screens</p>
+            <h2>Take a look around.</h2>
+            <p class="lead">Real screenshots straight from the Windows app — every view, DAW palette, and theme.</p>
+          </div>
+
+          <div class="screens" data-reveal>
+            <div class="screen-tabs" role="tablist" aria-label="App screens">
+              <button type="button" class="screen-tab" role="tab" data-screen-tab="dashboard" aria-selected="true">Dashboard</button>
+              <button type="button" class="screen-tab" role="tab" data-screen-tab="stats" aria-selected="false">Statistics</button>
+              <button type="button" class="screen-tab" role="tab" data-screen-tab="presence" aria-selected="false">Presence</button>
+              <button type="button" class="screen-tab" role="tab" data-screen-tab="themes" aria-selected="false">Themes</button>
+            </div>
+
+            <div class="screen-subs" data-screen-subs aria-label="Screen variants"></div>
+
+            <figure class="screen-frame">
+              <img
+                id="screen-img"
+                src="img/dashboard-fl-studio.png"
+                width="1120"
+                height="760"
+                alt="DAWcord Dashboard showing an FL Studio session and live Discord Rich Presence preview"
+                loading="lazy"
+              />
+            </figure>
+            <p class="screen-caption" id="screen-caption">
+              Live session status, active DAW accent, and an exact preview of your Discord Rich Presence card.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- MAKE IT YOURS -->
+      <section class="section section--alt" id="customize">
+        <div class="wrap">
+          <div class="section__head section__head--center" data-reveal>
+            <p class="eyebrow">Make it yours</p>
+            <h2>Matches your DAW. Fits your desk.</h2>
+            <p class="lead">
+              Pick an accent and appearance mode below — this page follows in real time, just like DAWcord does.
+            </p>
+          </div>
+
+          <div class="studio-grid" data-reveal>
+            <div class="studio-controls">
+              <div class="ctrl-group">
+                <span class="caption">DAW Accent</span>
+                <div class="swatch-grid" role="group" aria-label="Choose DAW accent">
+                  <button type="button" class="swatch" data-accent-pick="fl_studio" aria-pressed="true">
+                    <span class="swatch__dot" style="background: #ff7e1b" aria-hidden="true"></span>
+                    <span>FL Studio</span>
+                  </button>
+                  <button type="button" class="swatch" data-accent-pick="ableton" aria-pressed="false">
+                    <span class="swatch__dot" style="background: #f4bc41" aria-hidden="true"></span>
+                    <span>Ableton Live</span>
+                  </button>
+                  <button type="button" class="swatch" data-accent-pick="pro_tools" aria-pressed="false">
+                    <span class="swatch__dot" style="background: #578aae" aria-hidden="true"></span>
+                    <span>Pro Tools</span>
+                  </button>
+                  <button type="button" class="swatch" data-accent-pick="dawcord" aria-pressed="false">
+                    <span class="swatch__dot" style="background: #8834f5" aria-hidden="true"></span>
+                    <span>DAWcord</span>
+                  </button>
+                </div>
+              </div>
+
+              <div class="ctrl-group">
+                <span class="caption">Appearance</span>
+                <div class="mode-grid" role="group" aria-label="Choose theme mode">
+                  <button type="button" class="mode-btn" data-mode-pick="dark" aria-pressed="true">Dark</button>
+                  <button type="button" class="mode-btn" data-mode-pick="oled" aria-pressed="false">OLED</button>
+                  <button type="button" class="mode-btn" data-mode-pick="light" aria-pressed="false">Light</button>
+                </div>
+              </div>
+
+              <div class="ctrl-group">
+                <span class="caption">Activity status</span>
+                <div class="chips" role="group" aria-label="Choose activity status">
+                  <button type="button" class="chip" data-status-pick="Mixing" aria-pressed="true">Mixing</button>
+                  <button type="button" class="chip" data-status-pick="Producing" aria-pressed="false">Producing</button>
+                  <button type="button" class="chip" data-status-pick="Mastering" aria-pressed="false">Mastering</button>
+                  <button type="button" class="chip" data-status-pick="Idle" aria-pressed="false">Idle</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="studio-preview">
+              <div class="mini-win">
+                <div class="mini-win__bar">
+                  <span class="mini-win__brand">
+                    <img src="img/dawcord-mark.svg" alt="" width="16" height="18" />
+                    <b>DAWcord</b>
+                  </span>
+                  <span class="mini-win__mode" data-mode-label>Dark · FL Studio</span>
+                </div>
+                <div class="mini-win__body">
+                  <div class="mini-win__top">
+                    <img data-sync-art src="img/daw/fl_studio.png" alt="" width="36" height="36" />
+                    <div>
+                      <strong data-sync-project>Houdini.flp</strong>
+                      <span data-sync-daw>FL Studio</span>
+                    </div>
+                    <span class="status-chip" data-custom-state>
+                      <i class="live-dot" aria-hidden="true"></i>
+                      <span data-sync-status>Mixing</span>
+                    </span>
+                  </div>
+                  <div class="dc-card">
+                    <div class="dc-card__bar" aria-hidden="true"></div>
+                    <div class="dc-card__inner">
+                      <div class="dc-card__eyebrow">Discord Preview</div>
+                      <div class="dc-card__row">
+                        <img class="dc-card__art" data-sync-art src="img/daw/fl_studio.png" alt="" width="56" height="56" />
+                        <div class="dc-card__text">
+                          <strong data-sync-daw>FL Studio</strong>
+                          <span data-sync-project>Houdini.flp</span>
+                          <span data-sync-status>Mixing</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- COMPACT 3.0 ROADMAP STRIP -->
+      <section class="section roadmap" id="roadmap">
+        <div class="wrap">
+          <div class="section__head section__head--center" data-reveal>
+            <p class="eyebrow">On the roadmap · DAWcord 3.0</p>
+            <h2>What's coming next.</h2>
+            <p class="lead">
+              Currently in development with no release dates yet. Everything shown above ships today in v2.
+            </p>
+          </div>
+
+          <div class="roadmap__grid" data-reveal-group>
+            <article class="road-card" data-reveal>
+              <span class="tag">In 3.0</span>
+              <h3>Monthly &amp; yearly Wrapped</h3>
+              <p>Story slides on the 1st of each month and December 1st — hours, top projects, and a shareable recap card.</p>
+            </article>
+            <article class="road-card" data-reveal>
+              <span class="tag">In 3.0</span>
+              <h3>Per-DAW leaderboards</h3>
+              <p>Weekly, monthly, and yearly boards alongside your friends. Global boards will be strictly opt-in.</p>
+            </article>
+            <article class="road-card" data-reveal>
+              <span class="tag">In 3.0</span>
+              <h3>Studio friends</h3>
+              <p>See when friends are in the studio, their DAW, and their streak — project filenames stay private.</p>
+            </article>
+            <article class="road-card" data-reveal>
+              <span class="tag">In 3.0</span>
+              <h3>Optional public profile</h3>
+              <p>A clean studio page at your own link for your records and wrapped cards, off until you enable it.</p>
+            </article>
+          </div>
+          <p class="fine roadmap__note" data-reveal>
+            Signing in with Discord in 3.0 will be completely optional — DAWcord stays 100% local signed out.
+          </p>
+        </div>
+      </section>
+
+      <!-- DOWNLOAD -->
+      <section class="section section--alt" id="download">
+        <div class="wrap">
+          <div class="section__head section__head--center" data-reveal>
+            <p class="eyebrow">Download · <span data-latest-version>v2.0.3</span></p>
+            <h2>Get DAWcord.</h2>
+            <p class="lead">
+              Free, open source, and no account required. Installs for your Windows account in seconds and
+              updates itself.
+            </p>
+          </div>
+
+          <div class="dl-grid" data-reveal-group>
+            <article class="dl-card dl-card--rec" data-reveal>
+              <div class="dl-card__head">
+                <h3>Installer</h3>
+                <span class="rec-badge">Recommended</span>
+              </div>
+              <p class="dl-card__meta">
+                <code data-dl-name="installer">DAWcord_2.0.3_x64-setup.exe</code>
+                <span class="dl-card__size" data-dl-size="installer">3.4 MB</span>
+              </p>
+              <p class="dl-card__desc">
+                Best for most Windows users. Adds a Start menu entry, fetches WebView2 on Windows 10 if needed,
+                and supports automatic in-app updates.
+              </p>
+              <a class="btn btn--primary btn--full" data-magnetic href="/download/installer">
+                <svg class="ico" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M12 4.25v11M7.25 10.75 12 15.5l4.75-4.75M5 19.75h14" />
+                </svg>
+                Download Installer
+              </a>
+            </article>
+
+            <article class="dl-card" data-reveal>
+              <div class="dl-card__head">
+                <h3>Portable</h3>
+                <span class="tag">Standalone</span>
+              </div>
+              <p class="dl-card__meta">
+                <code data-dl-name="portable">DAWcord_2.0.3_x64-portable.exe</code>
+                <span class="dl-card__size" data-dl-size="portable">8.1 MB</span>
+              </p>
+              <p class="dl-card__desc">
+                One standalone executable to run from anywhere — a studio folder or USB drive. No installer and
+                no Start menu entries.
+              </p>
+              <a class="btn btn--soft btn--full" href="/download/portable">
+                <svg class="ico" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M12 4.25v11M7.25 10.75 12 15.5l4.75-4.75M5 19.75h14" />
+                </svg>
+                Download Portable
+              </a>
+            </article>
+          </div>
+
+          <div class="dl-notes" data-reveal>
+            <p>
+              <strong>Windows 10 &amp; 11 (64-bit)</strong> · Uses Microsoft Edge WebView2 (already built into
+              Windows 11). Windows SmartScreen may show a one-time warning because the binary isn't
+              Authenticode-signed — choose <b>More info</b> → <b>Run anyway</b>. Updates inside the app are
+              cryptographically signed and verified before installing. Coming from FL Discord RPC? Your settings
+              import automatically on first start.
+            </p>
+          </div>
+
+          <nav class="dl-links" aria-label="Download resources" data-reveal>
+            <a href="#faq">FAQ</a>
+            <a href="https://github.com/absxl/DAWcord/blob/main/CHANGELOG.md">What's new</a>
+            <a href="#faq-updates">How updates work</a>
+            <a href="https://github.com/absxl/DAWcord#build-from-source">Build from source</a>
+            <a href="https://github.com/absxl/DAWcord/releases">All releases</a>
+          </nav>
+        </div>
+      </section>
+
+      <!-- FAQ -->
+      <section class="section" id="faq">
         <div class="wrap wrap--narrow" data-reveal-group>
-          <div class="section__head" data-reveal>
+          <div class="section__head section__head--center" data-reveal>
             <p class="eyebrow">Questions</p>
             <h2>Frequently asked</h2>
           </div>
+
           <details data-reveal>
-            <summary>Does it send anything anywhere?</summary>
+            <summary>Does DAWcord send any data anywhere?</summary>
             <div class="faq__a"><div>
-            <p>Only two things: the card, to the Discord app on your own computer, and a request to GitHub to look for updates, which you can switch off. There are no accounts, no analytics and no trackers. The <a href="https://github.com/absxl/DAWcord/blob/main/docs/PRIVACY_POLICY.md">privacy policy</a> lists every file the app writes.</p>
-          </div></div>
+              <p>Only two things: your presence card to the Discord app running on your own PC, and a check against GitHub Releases for updates (which you can switch off). No accounts, no analytics, no trackers. The <a href="https://github.com/absxl/DAWcord/blob/main/docs/PRIVACY_POLICY.md">privacy policy</a> lists every file the app writes.</p>
+            </div></div>
           </details>
+
           <details data-reveal>
-            <summary>Which DAWs does it work with?</summary>
+            <summary>Which DAWs are supported?</summary>
             <div class="faq__a"><div>
-            <p>FL Studio, Ableton Live and Pro Tools today. DAWcord reads the project from the DAW's window title, so a DAW update that changes the title can break detection for that DAW until the next DAWcord release. The About page has a report you can paste into an issue.</p>
-          </div></div>
+              <p>FL Studio, Ableton Live, and Pro Tools today. DAWcord reads the active project from the DAW's window title, so a DAW update that changes its title format can affect detection until the next DAWcord release. The About page includes a quick diagnostic report you can paste into an issue.</p>
+            </div></div>
           </details>
+
+          <details data-reveal>
+            <summary>Where are my session statistics stored?</summary>
+            <div class="faq__a"><div>
+              <p>In one local SQLite file (<code>stats.db</code>) inside DAWcord's data folder, which you can open or move from Settings. Nothing is ever uploaded. You can export any period to CSV or JSON, import backups, or clear your history permanently.</p>
+            </div></div>
+          </details>
+
           <details data-reveal>
             <summary>Do I need my own Discord application?</summary>
             <div class="faq__a"><div>
-            <p>No. DAWcord ships ready to use. If you want your own name and artwork on the card, create an application on the Discord Developer Portal and enter its client ID in Settings.</p>
-          </div></div>
+              <p>No — DAWcord works out of the box. If you want a custom app name or your own artwork on your profile card, create an application in the Discord Developer Portal and paste its Client ID into Settings.</p>
+            </div></div>
           </details>
+
           <details data-reveal>
-            <summary>Why does Windows warn when I run it?</summary>
+            <summary>Why does Windows SmartScreen warn the first time?</summary>
             <div class="faq__a"><div>
-            <p>The program is not code-signed with an Authenticode certificate, so SmartScreen cannot vouch for it yet. Choose <b>More info</b> and <b>Run anyway</b>. Updates inside the app are signed separately, and checked before anything is installed.</p>
-          </div></div>
+              <p>The executable is not signed with a paid Windows Authenticode certificate, so SmartScreen does not recognize it yet. Click <b>More info</b>, then <b>Run anyway</b>. Updates inside the app are signed separately with a dedicated release key and verified before anything installs.</p>
+            </div></div>
           </details>
-          <details data-reveal>
+
+          <details data-reveal id="faq-updates">
             <summary>How do updates work?</summary>
             <div class="faq__a"><div>
-            <p>DAWcord asks GitHub for a new release at launch and every four hours, on the Stable or the Beta channel. You see the release notes before anything is downloaded. The package is verified against a key built into the app. If an update does not work out, the app says so and offers to try again, and you can go back to an earlier version.</p>
-          </div></div>
+              <p>DAWcord checks GitHub Releases at launch and every four hours on your chosen channel (Stable or Beta). You can inspect the release notes first or enable automatic silent installation. Every package is verified against a public key built into the app, and you can roll back if needed.</p>
+            </div></div>
           </details>
+
           <details data-reveal>
-            <summary>Is there a version for Mac or Linux?</summary>
+            <summary>Is there a version for macOS or Linux?</summary>
             <div class="faq__a"><div>
-            <p>No. DAWcord is a Windows program, and depends on Windows' own audio metering for Auto mode.</p>
-          </div></div>
+              <p>No. DAWcord is built specifically for Windows 10 and 11 and uses Windows' native audio metering for Auto mode.</p>
+            </div></div>
           </details>
-          <details data-reveal>
-            <summary>Where are my statistics kept?</summary>
-            <div class="faq__a"><div>
-            <p>In one file on your computer: <code>stats.db</code>, inside DAWcord's data folder, which the Settings page can show you and move. Nothing is uploaded, ever. You can export any period to CSV or JSON, and clearing the statistics in the app empties the file for good.</p>
-          </div></div>
-          </details>
+
           <details data-reveal>
             <summary>What does it cost?</summary>
             <div class="faq__a"><div>
-            <p>Nothing. It is free and open source under the MIT licence. If it is useful to you, you can <a href="https://ko-fi.com/absxl">support the author on Ko-fi</a>.</p>
-          </div></div>
+              <p>Nothing — DAWcord is completely free and open source under the MIT licence. If it's useful in your studio, you can <a href="https://ko-fi.com/absxl">support the author on Ko-fi</a>.</p>
+            </div></div>
           </details>
+        </div>
+      </section>
+
+      <!-- CLOSING CTA -->
+      <section class="section section--alt closing">
+        <div class="wrap closing__inner" data-reveal>
+          <h2>Less setup. More studio time.</h2>
+          <p class="lead">Install DAWcord once and let it track your sessions and Discord status automatically.</p>
+          <div class="hero__actions">
+            <a class="btn btn--primary btn--big" data-magnetic href="/download/installer">
+              <svg class="ico" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 4.25v11M7.25 10.75 12 15.5l4.75-4.75M5 19.75h14" />
+              </svg>
+              Download for Windows
+            </a>
+            <a class="btn btn--soft btn--big" href="https://github.com/absxl/DAWcord">Star on GitHub</a>
+          </div>
         </div>
       </section>
     </main>
 
     <footer class="foot">
-      <div class="wrap foot__grid" data-reveal-group>
-        <div class="foot__brand" data-reveal>
-          <img src="img/dawcord-mark.svg" alt="" width="32" height="36" />
-          <span class="word"><b>DAW</b><span>cord</span></span>
-          <p>Your studio, on the record. Free, open source, and everything stays on your computer.</p>
-          <a class="btn btn--primary" href="https://ko-fi.com/absxl">
-            <img src="img/icons/coffee.svg" alt="" width="20" height="20" />Support on Ko-fi
+      <div class="wrap foot__grid">
+        <div class="foot__brand">
+          <a class="nav__brand" href="/" aria-label="DAWcord home">
+            <img src="img/dawcord-mark.svg" alt="" width="28" height="31" />
+            <span class="word"><b>DAW</b><span>cord</span></span>
+          </a>
+          <p>Track your studio time and show it on Discord. Free, open source, and 100% local on Windows.</p>
+          <a class="btn btn--soft" href="https://ko-fi.com/absxl">
+            <svg class="ico" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M4 8h12v6a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4V8Z" />
+              <path d="M16 9h2a2.5 2.5 0 0 1 0 5h-2M6 4.5v1.5M10 4.5v1.5M14 4.5v1.5" />
+            </svg>
+            Support on Ko-fi
           </a>
         </div>
-        <nav class="foot__column" data-reveal aria-label="Project">
+
+        <nav class="foot__col" aria-label="Project">
           <h3>Project</h3>
           <a href="https://github.com/absxl/DAWcord">Source on GitHub</a>
           <a href="https://github.com/absxl/DAWcord/releases/latest">Releases</a>
           <a href="https://github.com/absxl/DAWcord/blob/main/CHANGELOG.md">Changelog</a>
           <a href="https://github.com/absxl/DAWcord/blob/main/docs/ARCHITECTURE.md">How it is made</a>
         </nav>
-        <nav class="foot__column" data-reveal aria-label="Community">
+
+        <nav class="foot__col" aria-label="Community">
           <h3>Community</h3>
           <a href="https://discord.gg/jeM65U49Rt">Discord server</a>
           <a href="https://github.com/absxl/DAWcord/issues">Report a problem</a>
           <a href="https://ko-fi.com/absxl">Ko-fi</a>
         </nav>
-        <nav class="foot__column" data-reveal aria-label="Legal">
+
+        <nav class="foot__col" aria-label="Legal">
           <h3>Legal</h3>
           <a href="https://github.com/absxl/DAWcord/blob/main/docs/PRIVACY_POLICY.md">Privacy policy</a>
           <a href="https://github.com/absxl/DAWcord/blob/main/docs/TERMS_OF_SERVICE.md">Terms of service</a>
           <a href="https://github.com/absxl/DAWcord/blob/main/LICENSE">MIT licence</a>
         </nav>
       </div>
+
       <div class="wrap foot__fine">
         <p>© 2026 Marcello Carletti. DAWcord is MIT licensed.</p>
         <p>
-          FL Studio is a trademark of Image-Line, Ableton Live of Ableton, and Pro Tools of Avid. Discord is a trademark of Discord Inc.
-          DAWcord is not affiliated with any of them.
+          FL Studio is a trademark of Image-Line, Ableton Live of Ableton, and Pro Tools of Avid. Discord is a
+          trademark of Discord Inc. DAWcord is an independent project and is not affiliated with any of them.
         </p>
       </div>
     </footer>
