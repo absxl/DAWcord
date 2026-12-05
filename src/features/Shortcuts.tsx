@@ -6,7 +6,7 @@ import { useEffect } from "react";
 import { api } from "../lib/api";
 import { useModel, type Page } from "../lib/store";
 
-const ORDER: Page[] = ["dashboard", "presence", "stats", "settings", "about"];
+const ORDER: Page[] = ["dashboard", "stats", "presence", "settings", "about"];
 
 export function useWindowShortcuts() {
   const { navigate } = useModel();

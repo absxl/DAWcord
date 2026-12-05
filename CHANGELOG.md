@@ -9,6 +9,11 @@ release and in the update manifest, so the app shows the same notes as the websi
 
 ## [Unreleased]
 
+### Changed
+
+- Stats now comes before Presence in the sidebar, and the `Ctrl+1` to `5` shortcuts follow the
+  new order: `Ctrl+2` opens Stats and `Ctrl+3` opens Presence.
+
 ### Fixed
 
 - A Discord status again for anyone whose Details template is blank. Discord refuses the whole

@@ -9,8 +9,8 @@ import { localizedStatus } from "../lib/i18n";
 
 const NAV: [Page, IconName, "nav.dashboard" | "nav.presence" | "nav.stats" | "nav.settings" | "nav.about"][] = [
   ["dashboard", "home", "nav.dashboard"],
-  ["presence", "waveform", "nav.presence"],
   ["stats", "chart", "nav.stats"],
+  ["presence", "waveform", "nav.presence"],
   ["settings", "gear", "nav.settings"],
   ["about", "info", "nav.about"],
 ];
