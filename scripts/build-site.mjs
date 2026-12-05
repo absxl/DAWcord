@@ -48,7 +48,6 @@ copy("src/styles/tokens.css", "tokens.css");
 for (const font of FONTS) copy(`node_modules/${font}`, `fonts/${path.basename(font)}`);
 copy("node_modules/lenis/dist/lenis.min.js", "vendor/lenis.min.js");
 for (const [from, to] of PICTURES) copy(from, to);
-for (const icon of fs.readdirSync(path.join(root, "docs/icons"))) copy(`docs/icons/${icon}`, `img/icons/${icon}`);
 copy("docs/brand/dawcord-mark.svg", "img/dawcord-mark.svg");
 copy("docs/brand/dawcord-icon.svg", "img/dawcord-icon.svg");
 

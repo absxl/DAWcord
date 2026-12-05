@@ -1,7 +1,8 @@
 // The website, served as static assets by a Cloudflare Worker. Assets answer every path they
-// have; the Worker's script (site-worker.js) answers /download, pointing at the newest release
-// on GitHub so the download buttons never go stale.
-// Deploy with `npm run deploy:site`, after `npx wrangler login` once.
+// have; the Worker's script (site-worker.js) answers /download and /api/latest, asking GitHub for
+// the newest release so the download buttons never go stale.
+// Cloudflare Workers Builds publishes it from the repository on every push to main. Nothing is
+// deployed from a developer's machine.
 {
   "name": "dawcord-site",
   "main": "site-worker.js",

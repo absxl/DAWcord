@@ -18,8 +18,7 @@
     "icons:check": "node scripts/build-icons.mjs --compare",
     "brand": "node scripts/build-brand.mjs",
     "art": "node scripts/build-daw-art.mjs",
-    "site": "node scripts/build-site.mjs",
-    "deploy:site": "npx --yes wrangler deploy"
+    "site": "node scripts/build-site.mjs"
   },
   "dependencies": {
     "@fontsource/ibm-plex-sans": "^5.3.0",

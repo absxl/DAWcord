@@ -5,7 +5,7 @@
 const REPO = "absxl/DAWcord";
 const RELEASES = `https://github.com/${REPO}/releases/latest`;
 const API = `https://api.github.com/repos/${REPO}/releases/latest`;
-/// How long a resolved release is trusted before GitHub is asked again.
+/** How long a resolved release is trusted before GitHub is asked again. */
 const FRESH_FOR = 10 * 60 * 1000;
 
 /** The files the routes stand for. The version inside the name is whatever the release says. */
@@ -50,7 +50,7 @@ export function downloadUrls(release) {
   return urls;
 }
 
-/// Remembered between requests, per isolate.
+// Remembered between requests, per isolate.
 let remembered = null;
 
 async function latestRelease() {
