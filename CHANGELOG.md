@@ -9,6 +9,23 @@ release and in the update manifest, so the app shows the same notes as the websi
 
 ## [Unreleased]
 
+## [2.2.0] - 2026-12-05
+
+### Changed
+
+- Nothing you can see. This version cleans under the hood: the unreachable `update_stats`
+  command, three dependencies no line referenced (`regex`, `once_cell`, `thiserror`), unused
+  types and fields, and helpers that were written two or three times now written once.
+
+### Removed
+
+- The website stops shipping what nothing asked for: 14 pictures no page ever requested, five
+  screenshots nothing showed, and a deploy workflow that never once worked (the site is
+  published by Cloudflare Workers Builds, which is unchanged).
+- The documents now match reality: the release workflow instead of a runbook that left the
+  repository, the Settings page shows the data folder instead of moving it, and the formatting
+  and lint checks CI runs are written down.
+
 ## [2.1.1] - 2026-12-05
 
 ### Added
