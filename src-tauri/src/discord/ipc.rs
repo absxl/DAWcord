@@ -34,6 +34,10 @@ pub enum ReaderEvent {
     Ready {
         user: String,
     },
+    /// Discord refused a command. The connection stays open and later commands are answered.
+    Rejected {
+        reason: String,
+    },
     Closed {
         reason: String,
     },
@@ -256,10 +260,12 @@ fn read_loop(reader: &mut File, writer: &Mutex<File>, events: Sender<ReaderEvent
                     .pointer("/data/message")
                     .and_then(Value::as_str)
                     .unwrap_or("unknown error");
-                let _ = events.send(ReaderEvent::Closed {
+                let event = ReaderEvent::Rejected {
                     reason: format!("Discord error {code}: {message}"),
-                });
-                return;
+                };
+                if events.send(event).is_err() {
+                    return;
+                }
             }
             _ => {}
         }

@@ -9,6 +9,26 @@ release and in the update manifest, so the app shows the same notes as the websi
 
 ## [Unreleased]
 
+### Fixed
+
+- A Discord status again for anyone whose Details template is blank. Discord refuses the whole
+  activity when `details` arrives empty, so DAWcord connected, was refused and reconnected in a
+  loop while the status light read "Discord is not running". Blank text is no longer sent, and a
+  single character is followed by a space, because Discord refuses the activity over either. The
+  same goes for the status and artwork text, blank artwork and icon keys, and text that is only
+  too long in Discord's way of counting.
+- An activity Discord does refuse no longer makes DAWcord drop the connection and reconnect.
+  Discord answers new handshakes slowly, or not at all, for a while after a client has
+  reconnected a few times in quick succession, so each retry kept DAWcord disconnected longer.
+  The light now reads "Discord refused the activity", and the reason is in its tooltip and in the
+  log.
+- DAWcord gives a handshake 75 seconds instead of three. After a client has reconnected a few
+  times in quick succession, Discord keeps a new handshake waiting for as much as a minute and
+  then answers it on the same connection. DAWcord used to drop it after three seconds and open
+  another, which went to the back of the queue again.
+- The status lights say what is wrong ("Connecting to Discord…", "Discord is not connected")
+  instead of "Discord is not running" for every state, and the log records every attempt to
+  reach Discord. A `{time}` token no longer writes a log line every second.
 ## [2.0.3] - 2026-12-01
 
 ### Fixed

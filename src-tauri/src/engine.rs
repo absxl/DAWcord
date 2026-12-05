@@ -245,7 +245,11 @@ pub fn spawn(
             let mut last_meter = Instant::now() - METER_INTERVAL;
             loop {
                 let forced = match rx.recv_timeout(METER_INTERVAL) {
-                    Ok(Poke::Tick) => true,
+                    // What Discord refused a moment ago may be exactly what just changed.
+                    Ok(Poke::Tick) => {
+                        engine.discord.retry_refused();
+                        true
+                    }
                     Ok(Poke::ResetTimer) => {
                         engine.reset_timer();
                         true
@@ -288,6 +292,14 @@ fn unix_now() -> i64 {
         .duration_since(UNIX_EPOCH)
         .map(|elapsed| elapsed.as_secs() as i64)
         .unwrap_or(0)
+}
+
+/// Whether two presence texts differ only in their digits: a `{time}` token ticking over.
+fn only_the_clock_changed(before: &(String, String), after: &(String, String)) -> bool {
+    fn letters(text: &str) -> impl Iterator<Item = char> + '_ {
+        text.chars().filter(|symbol| !symbol.is_ascii_digit())
+    }
+    letters(&before.0).eq(letters(&after.0)) && letters(&before.1).eq(letters(&after.1))
 }
 
 struct Engine {
@@ -457,9 +469,18 @@ impl Engine {
 
         if let Some(activity) = &self.activity {
             let shown = (activity.details.clone(), activity.state.clone());
-            if self.last_presence.as_ref() != Some(&shown) {
-                tracing::info!(details = %shown.0, state = %shown.1, "presence updated");
-                self.last_presence = Some(shown);
+            let before = self.last_presence.replace(shown.clone());
+            let news = before.as_ref() != Some(&shown)
+                && !before
+                    .as_ref()
+                    .is_some_and(|last| only_the_clock_changed(last, &shown));
+            if news {
+                tracing::info!(
+                    details = %shown.0,
+                    state = %shown.1,
+                    discord = ?discord.state,
+                    "presence changed"
+                );
             }
         } else if self.last_presence.take().is_some() {
             tracing::info!("presence cleared");
@@ -601,7 +622,26 @@ pub fn current_theme(settings: &Settings, daw: Option<&DetectedDaw>) -> DawTheme
 
 #[cfg(test)]
 mod tests {
-    use super::SessionView;
+    use super::{SessionView, only_the_clock_changed};
+
+    #[test]
+    fn a_ticking_clock_is_not_news() {
+        let before = (
+            "Night Drive".to_string(),
+            "Mixing FL Studio 1:59".to_string(),
+        );
+        let later = (
+            "Night Drive".to_string(),
+            "Mixing FL Studio 2:00".to_string(),
+        );
+        assert!(only_the_clock_changed(&before, &later));
+
+        let elsewhere = (
+            "Night Drive".to_string(),
+            "Mixing Ableton Live 2:00".to_string(),
+        );
+        assert!(!only_the_clock_changed(&before, &elsewhere));
+    }
 
     #[test]
     fn session_view_is_zero_without_a_project() {

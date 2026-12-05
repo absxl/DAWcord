@@ -2,10 +2,24 @@ import { useEffect, useState } from "react";
 
 import type { Snapshot } from "../lib/types";
 import { useModel } from "../lib/store";
-import { useT } from "../lib/i18n";
+import { useT, type Translate } from "../lib/i18n";
 import { clock } from "../lib/format";
 import { Led } from "./Brand";
 import { Icon } from "./Brand";
+
+/** Why the Discord light is not live, in the words of the engine when it has them. */
+export function discordProblem(snapshot: Snapshot, t: Translate): { label: string; detail: string } | null {
+  const discord = snapshot.discord;
+  if (discord.error) {
+    return {
+      label: t(discord.state === "connected" ? "lights.discordRefused" : "lights.discordFailed"),
+      detail: discord.error,
+    };
+  }
+  if (discord.state === "connecting") return { label: t("lights.discordConnecting"), detail: "" };
+  if (discord.state === "disconnected") return { label: t("lights.discordOff"), detail: "" };
+  return null;
+}
 
 /** A ticking elapsed time since `start`, updated once a second. */
 function useElapsed(start: number | null): number | null {
@@ -73,14 +87,16 @@ export function PreviewRack({ showLink }: { showLink?: boolean }) {
   const { snapshot, navigate } = useModel();
   const t = useT();
   if (!snapshot) return null;
-  const connected = snapshot.discord.state === "connected";
+  const problem = discordProblem(snapshot, t);
   return (
     <section className="rack">
       <header className="rack__head">
         <h2 className="rack__title">{t("preview.title")}</h2>
         <div className="rack__tools">
-          <Led kind={connected ? "live" : "idle"} on={connected} />
-          <span>{connected ? t("preview.connected", { user: snapshot.discord.user ?? "" }) : t("lights.discordOff")}</span>
+          <Led kind={problem ? "idle" : "live"} on={!problem} />
+          <span title={problem?.detail || undefined}>
+            {problem?.label ?? t("preview.connected", { user: snapshot.discord.user ?? "" })}
+          </span>
         </div>
       </header>
       <div className="rack__body">

@@ -3,6 +3,7 @@
 import { api } from "../lib/api";
 import { useModel, type Page } from "../lib/store";
 import { useT } from "../lib/i18n";
+import { discordProblem } from "../components/DiscordCard";
 import { Icon, type IconName, Led, BrandMark } from "../components/Brand";
 import { localizedStatus } from "../lib/i18n";
 
@@ -65,14 +66,16 @@ function Lights() {
   const { snapshot, settings } = useModel();
   const t = useT();
   if (!snapshot) return null;
-  const connected = snapshot.discord.state === "connected";
+  const discord = discordProblem(snapshot, t);
   const active = !!settings?.presence.enabled && !!snapshot.daw;
   const dawLabel = snapshot.daw ? `${snapshot.daw.name} · ${snapshot.daw.fileName ?? snapshot.daw.project}` : t("lights.noDaw");
   return (
     <ul className="lights" aria-label={t("lights.label")}>
       <li>
-        <Led kind={connected ? "live" : "idle"} on={connected} />
-        <span>{connected ? t("lights.discordOn", { user: snapshot.discord.user ?? "" }) : t("lights.discordOff")}</span>
+        <Led kind={discord ? "idle" : "live"} on={!discord} />
+        <span title={discord?.detail || undefined}>
+          {discord?.label ?? t("lights.discordOn", { user: snapshot.discord.user ?? "" })}
+        </span>
       </li>
       <li>
         <Led kind="live" on={!!snapshot.daw} />

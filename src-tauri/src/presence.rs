@@ -1,6 +1,7 @@
 //! Turns settings, the detected DAW and the transport state into a Discord Rich Presence activity.
 
 use serde::Serialize;
+use serde_json::Value;
 
 use crate::config::{Button, ElapsedMode, Language, Settings, MAX_TEMPLATE_CHARS};
 use crate::daw::DetectedDaw;
@@ -34,12 +35,21 @@ pub struct PresenceInput<'a> {
     pub active_since: i64,
 }
 
-fn truncate(value: &str, max_chars: usize) -> String {
-    if value.chars().count() <= max_chars {
+/// Cuts `value` with an ellipsis. Discord counts UTF-16 code units, so a symbol outside the
+/// Basic Multilingual Plane costs two of them.
+fn truncate(value: &str, max_units: usize) -> String {
+    if value.encode_utf16().count() <= max_units {
         return value.to_string();
     }
-    let mut cut: String = value.chars().take(max_chars).collect();
-    cut.pop();
+    let mut cut = String::new();
+    let mut units = 1;
+    for symbol in value.chars() {
+        units += symbol.len_utf16();
+        if units > max_units {
+            break;
+        }
+        cut.push(symbol);
+    }
     cut.push('…');
     cut
 }
@@ -122,19 +132,46 @@ fn timer_start(elapsed: ElapsedMode, session_start: i64, active_since: i64) -> O
     }
 }
 
-/// The payload sent to Discord, as a JSON object in the shape the IPC protocol expects.
-pub fn to_wire(activity: &Activity) -> serde_json::Value {
-    let mut value = serde_json::json!({
-        "details": activity.details,
-        "state": activity.state,
-        "assets": {
-            "large_image": activity.large_image,
-            "large_text": activity.large_text,
-            "small_image": activity.small_image,
-            "small_text": activity.small_text,
-        },
-        "type": 0,
-    });
+/// A text field as Discord takes it. Discord refuses the whole activity over text that is empty
+/// or a single character long, so blank text is left out and one character gets a space behind
+/// it, which Discord does not trim.
+fn text_field(text: &str) -> Option<String> {
+    match text.chars().count() {
+        0 => None,
+        1 => Some(format!("{text} ")),
+        _ => Some(text.to_string()),
+    }
+}
+
+/// The payload sent to Discord, as a JSON object in the shape the IPC protocol expects. Nothing
+/// in it is text Discord has been seen to refuse.
+pub fn to_wire(activity: &Activity) -> Value {
+    let mut value = serde_json::json!({ "type": 0 });
+    for (field, text) in [("details", &activity.details), ("state", &activity.state)] {
+        if let Some(text) = text_field(text) {
+            value[field] = Value::String(text);
+        }
+    }
+
+    let mut assets = serde_json::Map::new();
+    for (field, key) in [
+        ("large_image", &activity.large_image),
+        ("small_image", &activity.small_image),
+    ] {
+        if !key.is_empty() {
+            assets.insert(field.into(), Value::String(key.clone()));
+        }
+    }
+    for (field, text) in [
+        ("large_text", &activity.large_text),
+        ("small_text", &activity.small_text),
+    ] {
+        if let Some(text) = text_field(text) {
+            assets.insert(field.into(), Value::String(text));
+        }
+    }
+    value["assets"] = Value::Object(assets);
+
     if let Some(start) = activity.start {
         value["timestamps"] = serde_json::json!({ "start": start });
     }
@@ -349,6 +386,45 @@ mod tests {
         assert!(to_wire(&build(&input(&none, &daw(), true)))
             .get("buttons")
             .is_none());
+    }
+
+    #[test]
+    fn text_discord_refuses_is_never_sent() {
+        let mut settings = Settings::default();
+        settings.presence.details_template.clear();
+        settings.presence.state_template = "{project}".into();
+        settings.presence.custom_project_enabled = true;
+        settings.presence.custom_project_name = "A".into();
+        let wire = to_wire(&build(&input(&settings, &daw(), true)));
+
+        // Discord refuses the whole activity over an empty "details" or one shorter than two.
+        assert!(wire.get("details").is_none());
+        assert_eq!(wire["state"], "A ");
+    }
+
+    #[test]
+    fn blank_art_and_icon_keys_are_left_out() {
+        let mut activity = build(&input(&Settings::default(), &daw(), true));
+        activity.large_image.clear();
+        activity.small_image.clear();
+        let assets = &to_wire(&activity)["assets"];
+        assert!(assets.get("large_image").is_none());
+        assert!(assets.get("small_image").is_none());
+        assert_eq!(assets["large_text"], "FL Studio");
+    }
+
+    #[test]
+    fn long_text_is_cut_the_way_discord_counts() {
+        let mut settings = Settings::default();
+        settings.presence.custom_project_enabled = true;
+        settings.presence.custom_project_name = "𝄞".repeat(100);
+        let activity = build(&input(&settings, &daw(), true));
+        // Each of these notes is two UTF-16 code units, and Discord allows 128 in a field.
+        // Counting characters instead would have let all 100 notes through as 200 units.
+        let units = activity.details.encode_utf16().count();
+        assert!(units <= MAX_TEMPLATE_CHARS, "{units} code units");
+        assert!(units >= MAX_TEMPLATE_CHARS - 1, "the cut wastes nothing: {units}");
+        assert!(activity.details.ends_with('…'));
     }
 
     #[test]
