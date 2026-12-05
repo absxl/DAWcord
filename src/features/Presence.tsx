@@ -1,50 +1,18 @@
 /* Presence: what the Discord card says, with the live preview beside it. */
 
-import { useEffect, useRef, useState, type InputHTMLAttributes } from "react";
+import { useRef, useState } from "react";
 
 import { MAX_BUTTON_LABEL_CHARS, MAX_BUTTONS, MAX_CUSTOM_STATUSES, MAX_TEMPLATE_CHARS } from "../lib/constants";
 import { useT } from "../lib/i18n";
 import { useModel, useToast } from "../lib/store";
 import type { Button, ElapsedMode, Presence as PresenceSettings } from "../lib/types";
 import { Icon } from "../components/Brand";
-import { Field, FieldGroup, Knob, Rack, Seg, Switch } from "../components/Controls";
+import { DebouncedInput, Field, FieldGroup, Knob, Rack, Seg, Switch } from "../components/Controls";
 import { PreviewRack } from "../components/DiscordCard";
 
 const TOKENS = ["{project}", "{file}", "{status}", "{daw}", "{time}"];
 
 type PresencePatch = Partial<PresenceSettings>;
-
-/** A text field that saves once typing pauses. Returns the engine's error, if any. */
-function DebouncedInput({
-  value,
-  onCommit,
-  delay = 300,
-  ...props
-}: Omit<InputHTMLAttributes<HTMLInputElement>, "value" | "onChange"> & { value: string; onCommit: (value: string) => Promise<string | null>; delay?: number }) {
-  const [draft, setDraft] = useState(value);
-  const typing = useRef(false);
-  const timer = useRef<number | undefined>(undefined);
-  // The engine may normalise what was sent; take its value once the user is not typing.
-  useEffect(() => {
-    if (!typing.current) setDraft(value);
-  }, [value]);
-  useEffect(() => () => clearTimeout(timer.current), []);
-  return (
-    <input
-      {...props}
-      value={draft}
-      onChange={(event) => {
-        setDraft(event.target.value);
-        typing.current = true;
-        clearTimeout(timer.current);
-        timer.current = window.setTimeout(async () => {
-          await onCommit(event.target.value);
-          typing.current = false;
-        }, delay);
-      }}
-    />
-  );
-}
 
 export function PresencePage() {
   const { settings, save } = useModel();
@@ -157,6 +125,7 @@ export function PresencePage() {
 
           <Rack title={t("presence.buttonsTitle")}>
             <div className="fields fields--stacked">
+              <p className="field__hint">{t("presence.buttonsNote")}</p>
               {Array.from({ length: MAX_BUTTONS }, (_, index) => {
                 const button = presence.buttons[index] ?? { label: "", url: "" };
                 return (
