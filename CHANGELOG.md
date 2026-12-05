@@ -9,10 +9,26 @@ release and in the update manifest, so the app shows the same notes as the websi
 
 ## [Unreleased]
 
+## [2.1.0] - 2026-12-05
+
+### Added
+
+- **Your own Discord application.** A new section in Settings, **Discord application**, lets the
+  card come from an application of your own, so it carries your name and your pictures. Paste its
+  Application ID and confirm: nothing changes until you do, and an empty field means DAWcord's own
+  application, as before. Each DAW's picture can be given the key your application uses, a button
+  takes you back, and a wrong number is easy to spot: the field says what Discord answered.
+- A guide to custom artwork, with every step, picture and key. It opens from **Settings → Discord
+  application** and from the About page, and lives at `dawcord.carletti.work/guide`.
+- The two small corner icons, `icon_play` and `icon_pause`, ship in `docs/discord-assets`, so an
+  application of your own can carry the whole set of pictures.
+
 ### Changed
 
 - Stats now comes before Presence in the sidebar, and the `Ctrl+1` to `5` shortcuts follow the
   new order: `Ctrl+2` opens Stats and `Ctrl+3` opens Presence.
+- The Buttons section says that Discord hides a card's buttons on your own profile. Your friends
+  still see them.
 
 ### Fixed
 
@@ -34,6 +50,7 @@ release and in the update manifest, so the app shows the same notes as the websi
 - The status lights say what is wrong ("Connecting to Discord…", "Discord is not connected")
   instead of "Discord is not running" for every state, and the log records every attempt to
   reach Discord. A `{time}` token no longer writes a log line every second.
+
 ## [2.0.3] - 2026-12-01
 
 ### Fixed
@@ -123,7 +140,8 @@ DAWcord is the successor of FL Discord RPC, rewritten as a native Windows applic
 
 - The global keyboard hook and the silent package install on first run.
 
-[Unreleased]: https://github.com/absxl/DAWcord/compare/v2.0.3...HEAD
+[Unreleased]: https://github.com/absxl/DAWcord/compare/v2.1.0...HEAD
+[2.1.0]: https://github.com/absxl/DAWcord/compare/v2.0.3...v2.1.0
 [2.0.3]: https://github.com/absxl/DAWcord/compare/v2.0.2...v2.0.3
 [2.0.2]: https://github.com/absxl/DAWcord/compare/v2.0.1...v2.0.2
 [2.0.1]: https://github.com/absxl/DAWcord/compare/v2.0.0...v2.0.1

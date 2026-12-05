@@ -1780,6 +1780,268 @@ details.closing .faq__a {
   opacity: 0;
 }
 
+/* ---- Guide (guide.html) ----------------------------------------------------------------------- */
+
+/* A reading page: the same shell and tokens as the home page, in narrower columns. */
+
+.guide-hero {
+  padding-block: clamp(40px, 4vw + 16px, 64px) clamp(40px, 4vw + 16px, 64px);
+}
+.guide-hero h1 {
+  font-size: clamp(2.1rem, 1.5rem + 2.4vw, 3.2rem);
+  margin-bottom: 16px;
+}
+.guide-hero .lead {
+  max-width: 660px;
+}
+
+.guide__needs {
+  list-style: none;
+  margin: 22px 0 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.guide__toc {
+  margin-top: 26px;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 18px;
+  font-size: 14px;
+  font-weight: 500;
+}
+.guide__toc .caption {
+  margin-right: 2px;
+}
+
+/* A card that answers the question most visitors have first. */
+.guide-note {
+  padding: 26px 28px;
+  border-radius: var(--radius-xl);
+  background: var(--bg-0);
+  border: 1px solid var(--line-strong);
+  box-shadow: var(--inset-top);
+}
+:root[data-mode="oled"] .guide-note {
+  background: #0a0b0d;
+}
+.guide-note h2 {
+  font-size: 21px;
+  margin-bottom: 8px;
+}
+.guide-note p {
+  margin: 0 0 8px;
+  font-size: 16px;
+  line-height: 1.65;
+  color: var(--fg-2);
+}
+.guide-note p:last-child {
+  margin-bottom: 0;
+}
+.guide-note b {
+  color: var(--fg-1);
+}
+
+/* The four steps: a numbered list whose numbers are drawn. */
+.steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 14px;
+}
+.step {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  gap: 18px;
+  padding: 24px 26px;
+  border-radius: var(--radius-lg);
+  background: var(--bg-0);
+  border: 1px solid var(--line);
+}
+:root[data-mode="oled"] .step {
+  background: #0a0b0d;
+}
+.step__num {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-family: var(--font-brand);
+  font-size: 19px;
+  font-weight: 700;
+}
+.step h3 {
+  font-size: 19px;
+  margin-bottom: 6px;
+}
+.step p {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.65;
+  color: var(--fg-2);
+}
+.step b {
+  color: var(--fg-1);
+}
+
+/* The pictures to upload, each with the key it must carry. Same-width cards keep every key
+   and link on one line across a row. */
+.art-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 14px;
+}
+.art {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 18px;
+  border-radius: var(--radius-lg);
+  background: var(--bg-0);
+  border: 1px solid var(--line);
+}
+:root[data-mode="oled"] .art {
+  background: #0a0b0d;
+}
+/* One frame for every picture, so the keys and links line up across a row. */
+.art__frame {
+  height: 88px;
+  margin-bottom: 10px;
+  display: grid;
+  place-items: center;
+}
+.art__img {
+  width: 88px;
+  height: 88px;
+  padding: 8px;
+  border-radius: 22px;
+  background: var(--well);
+  object-fit: contain;
+}
+.art--small .art__img {
+  width: 64px;
+  height: 64px;
+  padding: 5px;
+  border-radius: 16px;
+}
+.art b {
+  font-size: 16px;
+}
+.art__use {
+  min-height: 41px;
+  margin: 2px 0 8px;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--fg-3);
+}
+.art code {
+  font-size: 14px;
+}
+.art .text-link {
+  margin-top: auto;
+  padding-top: 6px;
+  font-size: 14px;
+}
+
+.guide-cols {
+  margin: clamp(32px, 3vw + 16px, 48px) auto 0;
+  max-width: 860px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 36px;
+}
+.guide-cols h3 {
+  font-size: 18px;
+  margin-bottom: 8px;
+}
+.guide-cols p,
+.guide-cols li {
+  margin: 0 0 8px;
+  font-size: 16px;
+  line-height: 1.65;
+  color: var(--fg-2);
+}
+.guide-cols p:last-child,
+.guide-cols li:last-child {
+  margin-bottom: 0;
+}
+.guide-cols ul {
+  margin: 0;
+  padding-left: 20px;
+}
+.guide-cols li::marker {
+  color: var(--accent-text);
+}
+.guide-cols b {
+  color: var(--fg-1);
+}
+
+.guide-shot {
+  margin: 0;
+}
+.guide-shot .screen-frame {
+  margin-inline: auto;
+}
+.guide-shot figcaption {
+  margin-top: 14px;
+}
+
+@media (max-width: 1024px) {
+  .art-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 820px) {
+  .art-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .guide-cols {
+    grid-template-columns: 1fr;
+    gap: 24px;
+  }
+}
+
+@media (max-width: 560px) {
+  .step {
+    grid-template-columns: 1fr;
+    gap: 12px;
+    padding: 18px;
+  }
+  .art-grid {
+    grid-template-columns: 1fr;
+  }
+  /* A wide card: the picture beside the text, level with its middle. */
+  .art {
+    display: grid;
+    grid-template-columns: 88px minmax(0, 1fr);
+    column-gap: 16px;
+  }
+  .art__frame {
+    grid-row: 1 / span 4;
+    height: auto;
+    margin-bottom: 0;
+  }
+  .art .text-link {
+    grid-column: 2;
+  }
+  .guide-note {
+    padding: 20px;
+  }
+}
+
 /* ---- Closing CTA ------------------------------------------------------------------------------ */
 
 .closing {

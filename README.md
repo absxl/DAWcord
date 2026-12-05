@@ -91,7 +91,7 @@ FL Studio, Ableton Live and Pro Tools today. The project is read from the DAW's 
 In one file on your computer: `stats.db`, inside DAWcord's data folder, which the Settings page can show you and move. Nothing is uploaded, ever. You can export any period to CSV or JSON, and clearing the statistics in the app empties the file for good.
 
 **Do I need my own Discord application?**
-No. DAWcord ships ready to use. For your own name and artwork on the card, create an application in the [Discord Developer Portal](https://discord.com/developers/applications) and enter its client ID in Settings. The images to upload are in [`docs/discord-assets`](docs/discord-assets).
+No. DAWcord ships ready to use. For your own name and artwork on the card, create an application in the [Discord Developer Portal](https://discord.com/developers/applications) and enter its Application ID under **Settings → Discord application**; leave the field empty to use DAWcord's own. The [custom artwork guide](https://dawcord.carletti.work/guide) walks through it, and the pictures to upload are in [`docs/discord-assets`](docs/discord-assets).
 
 **Why does Windows warn when I run it?**
 The program is not code-signed with an Authenticode certificate, so SmartScreen cannot vouch for it yet.

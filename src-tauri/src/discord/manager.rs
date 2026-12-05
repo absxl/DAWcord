@@ -237,7 +237,10 @@ impl DiscordManager {
         if self.view.state != ConnState::Connected || self.applied == self.desired {
             return Ok(());
         }
-        if self.rejected_until.is_some_and(|until| Instant::now() < until) {
+        if self
+            .rejected_until
+            .is_some_and(|until| Instant::now() < until)
+        {
             return Ok(());
         }
         let pid = std::process::id();
@@ -284,7 +287,7 @@ mod tests {
 
     use super::*;
     use crate::config::{Settings, DEFAULT_DISCORD_CLIENT_ID};
-    use crate::daw::{DetectedDaw, registry};
+    use crate::daw::{registry, DetectedDaw};
     use crate::presence::{self, PresenceInput};
 
     /// The live tests share the account's one DAWcord presence, so they take turns.

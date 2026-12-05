@@ -15,6 +15,7 @@ const LINKS = [
   ["discord", "chat", "links.discord"],
   ["donate", "coffee", "links.donate"],
   ["website", "globe", "links.website"],
+  ["guide", "image", "about.guide"],
   ["privacy", "shield", "about.privacy"],
   ["terms", "file-text", "about.terms"],
 ] as const;
@@ -72,6 +73,7 @@ export function AboutPage() {
                   else if (target === "discord") await api.openLink(links.discord);
                   else if (target === "donate") await api.openLink(links.donate);
                   else if (target === "website") await api.openLink(links.website);
+                  else if (target === "guide") await api.openLink(`${links.website}/guide`);
                   else await api.openLink(`${links.repo}/blob/main/docs/${target === "privacy" ? "PRIVACY_POLICY" : "TERMS_OF_SERVICE"}.md`);
                 })
               }

@@ -1,7 +1,7 @@
 {
   "name": "dawcord",
   "private": true,
-  "version": "2.0.3",
+  "version": "2.1.0",
   "description": "Show your DAW sessions on Discord with Rich Presence",
   "license": "MIT",
   "type": "module",

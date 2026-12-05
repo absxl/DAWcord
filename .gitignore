@@ -42,3 +42,4 @@ docs/RELEASING.md
 
 # Editor settings.
 .vscode/
+.dev-data/

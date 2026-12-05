@@ -208,6 +208,8 @@ export interface LoadReport {
 
 export interface Bootstrap {
   settings: Settings;
+  /** The Discord application DAWcord ships with, in use while the user's own ID is blank. */
+  defaultDiscordClientId: string;
   loadReport: LoadReport;
   daws: DawInfo[];
   themes: DawTheme[];

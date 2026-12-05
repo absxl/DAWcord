@@ -64,6 +64,8 @@ pub struct Links {
 #[serde(rename_all = "camelCase")]
 pub struct Bootstrap {
     pub settings: Settings,
+    /// The Discord application DAWcord ships with. It is in use while the user's own ID is blank.
+    pub default_discord_client_id: &'static str,
     pub load_report: crate::config::LoadReport,
     pub daws: Vec<DawInfo>,
     pub themes: Vec<DawTheme>,
@@ -407,6 +409,7 @@ pub fn get_bootstrap(state: State<'_, App>) -> Bootstrap {
                 .unwrap_or_else(|poisoned| poisoned.into_inner())
                 .clone(),
         },
+        default_discord_client_id: crate::config::DEFAULT_DISCORD_CLIENT_ID,
         load_report: state.load_report.clone(),
         daws: daws(),
         themes: daw::themes(),

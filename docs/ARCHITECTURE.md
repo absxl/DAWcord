@@ -108,6 +108,13 @@ On first start, the settings of FL Discord RPC are imported from
 old file is copied to `backups\`, and the old startup entry, which pointed at a temporary
 folder, is taken over.
 
+The `discord` section names the application the card comes from. An empty `clientId` means
+DAWcord's own: every save normalizes it to `DEFAULT_DISCORD_CLIENT_ID`, so the engine never holds
+an empty one. `assets` maps a DAW id to the key the user's own application uses for that DAW's
+artwork. Those keys are only sent to the user's own application; while DAWcord's is in use,
+`large_image` in `engine.rs` sends the DAW's own key, because the artwork of DAWcord's application
+is fixed. The interface asks before it changes the application id, because Discord reconnects.
+
 ### The window and the tray
 
 The main window is created on demand and hidden rather than closed. After twenty seconds hidden
@@ -156,24 +163,20 @@ Two conventions matter when changing things:
 Signed packages from GitHub, two channels, a changelog before installing, and a watchdog for
 installs that did not finish. The process, the key and the secrets are in `RELEASING.md`.
 
-## Updates
-
-Signed packages from GitHub, two channels, a changelog before installing, and a watchdog for
-installs that did not finish. The process, the key and the secrets are in `RELEASING.md`.
-
 The marker written before an install carries the release notes. On the next launch, if the
 running version is the one that was installed, those notes open once in a dialog; if a new
 release is already waiting, its popup waits for that dialog to close.
 
 ## The website
 
-`site/` is a single static page, served by a Cloudflare Worker (`wrangler.jsonc`) on
-`dawcord.carletti.work`. It loads nothing from third parties: the fonts, the scroll library and
-every picture are its own. `site/index.html`, `site.css` and `site.js` are written by hand.
+`site/` is two static pages, the home page and the custom artwork guide (`guide.html`), served
+by a Cloudflare Worker (`wrangler.jsonc`) on `dawcord.carletti.work`. It loads nothing from third
+parties: the fonts, the scroll library and every picture are its own. `site/index.html`,
+`site.css` and `site.js` are written by hand, and so is `site/guide.html`, which needs no script.
 `npm run site` gathers the rest from the app: `tokens.css` from `src/styles/`, the fonts and
-the scroll library from `node_modules`, the screenshots from `docs/screenshots/`, and writes the
-`_headers` file with the cache rules. `npm run brand` draws the logo and the icons from the
-brand mark and `design/icons.json`.
+the scroll library from `node_modules`, the screenshots from `docs/screenshots/`, the artwork to
+upload from `docs/discord-assets/`, and writes the `_headers` file with the cache rules.
+`npm run brand` draws the logo and the icons from the brand mark and `design/icons.json`.
 
 ## Settings for testing
 

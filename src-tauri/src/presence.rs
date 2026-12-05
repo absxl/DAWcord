@@ -423,7 +423,10 @@ mod tests {
         // Counting characters instead would have let all 100 notes through as 200 units.
         let units = activity.details.encode_utf16().count();
         assert!(units <= MAX_TEMPLATE_CHARS, "{units} code units");
-        assert!(units >= MAX_TEMPLATE_CHARS - 1, "the cut wastes nothing: {units}");
+        assert!(
+            units >= MAX_TEMPLATE_CHARS - 1,
+            "the cut wastes nothing: {units}"
+        );
         assert!(activity.details.ends_with('…'));
     }
 

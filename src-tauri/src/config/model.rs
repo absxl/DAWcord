@@ -379,6 +379,16 @@ mod tests {
     }
 
     #[test]
+    fn a_blank_client_id_means_dawcords_own_application() {
+        // What the interface sends for a field that was emptied and confirmed. Every save
+        // normalizes, so the engine never holds an empty application id.
+        let mut settings = Settings::default();
+        settings.discord.client_id = "   ".into();
+        settings.normalize();
+        assert_eq!(settings.discord.client_id, DEFAULT_DISCORD_CLIENT_ID);
+    }
+
+    #[test]
     fn unknown_fields_are_ignored_and_survive_round_trips() {
         let future = r#"{"schemaVersion":99,"general":{"language":"it","somethingNew":true},"aNewSection":{}}"#;
         let parsed: Settings = serde_json::from_str(future).unwrap();

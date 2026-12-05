@@ -596,17 +596,23 @@ impl Engine {
 }
 
 /// The Discord artwork for a DAW: the user's per-DAW asset key override, then any global
-/// image override, then the DAW's own asset.
+/// image override, then the DAW's own asset. The key overrides name pictures inside the
+/// user's own application: DAWcord's artwork is fixed, so they are not sent to it.
 fn large_image(settings: &Settings, daw: &DetectedDaw) -> String {
-    let override_key = settings
-        .discord
-        .assets
-        .get(daw.def.id)
-        .map(String::as_str)
-        .unwrap_or(daw.def.discord_asset);
+    let own_application = settings.discord.client_id == crate::config::DEFAULT_DISCORD_CLIENT_ID;
+    let key = if own_application {
+        daw.def.discord_asset
+    } else {
+        settings
+            .discord
+            .assets
+            .get(daw.def.id)
+            .map(String::as_str)
+            .unwrap_or(daw.def.discord_asset)
+    };
     let global = settings.presence.large_image.trim();
     if global.is_empty() {
-        override_key.to_string()
+        key.to_string()
     } else {
         global.to_string()
     }
@@ -622,7 +628,49 @@ pub fn current_theme(settings: &Settings, daw: Option<&DetectedDaw>) -> DawTheme
 
 #[cfg(test)]
 mod tests {
-    use super::{SessionView, only_the_clock_changed};
+    use std::collections::BTreeMap;
+
+    use super::{large_image, only_the_clock_changed, SessionView};
+    use crate::config::{Settings, DEFAULT_DISCORD_CLIENT_ID};
+    use crate::daw::{self, DetectedDaw};
+
+    fn fl_studio() -> DetectedDaw {
+        DetectedDaw {
+            def: daw::registry()
+                .iter()
+                .find(|def| def.id == "fl_studio")
+                .unwrap(),
+            pid: 1,
+            hwnd: 1,
+            exe: "FL64.exe".into(),
+            title: "Night Drive.flp - FL Studio 2024".into(),
+            project: "Night Drive".into(),
+            file_name: Some("Night Drive.flp".into()),
+        }
+    }
+
+    /// A key the user typed for their own application reaches DAWcord's own as a blank picture.
+    #[test]
+    fn artwork_keys_belong_to_the_users_own_application() {
+        let mut settings = Settings::default();
+        settings.discord.assets = BTreeMap::from([("fl_studio".to_string(), "my_fl".to_string())]);
+
+        assert_eq!(large_image(&settings, &fl_studio()), "fl_logo");
+
+        settings.discord.client_id = "123456789012345678".into();
+        assert_eq!(large_image(&settings, &fl_studio()), "my_fl");
+
+        // A DAW without an override keeps its own key, and the global image still wins.
+        settings.presence.large_image = "https://example.com/me.png".into();
+        assert_eq!(
+            large_image(&settings, &fl_studio()),
+            "https://example.com/me.png"
+        );
+        settings.presence.large_image.clear();
+
+        settings.discord.client_id = DEFAULT_DISCORD_CLIENT_ID.to_string();
+        assert_eq!(large_image(&settings, &fl_studio()), "fl_logo");
+    }
 
     #[test]
     fn a_ticking_clock_is_not_news() {

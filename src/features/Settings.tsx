@@ -3,10 +3,9 @@
 import { useEffect, useRef, useState } from "react";
 
 import { api, message } from "../lib/api";
-import { DEFAULT_DISCORD_CLIENT_ID } from "../lib/constants";
 import { useT } from "../lib/i18n";
 import { useActions, useModel, useToast } from "../lib/store";
-import type { DawTheme, General, LogLevel, Theme, UpdateChannel, Updates } from "../lib/types";
+import type { DawInfo, DawTheme, General, LogLevel, Theme, UpdateChannel, Updates } from "../lib/types";
 import { Icon } from "../components/Brand";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import { DebouncedInput, Field, FieldGroup, Rack, Seg, Switch } from "../components/Controls";
@@ -45,6 +44,10 @@ export function SettingsPage() {
   if (!boot || !settings) return null;
   const g = settings.general;
   const accentChoice = g.accentMode === "fixed" ? g.fixedAccent : "auto";
+  // An artwork key typed by the user is only sent to the user's own application.
+  const ownApplication = settings.discord.clientId === boot.defaultDiscordClientId;
+  const artworkKey = (daw: DawInfo) =>
+    ownApplication ? daw.asset : settings.discord.assets[daw.id] || daw.asset;
 
   return (
     <div className="page narrow">
@@ -148,7 +151,7 @@ export function SettingsPage() {
                   <img src={daw.art} alt="" />
                   <span className="rows__main">
                     <span className="rows__title">{daw.name}</span>
-                    <span className="rows__meta">{t("settings.dawMeta", { vendor: daw.vendor, key: settings.discord.assets[daw.id] || daw.asset })}</span>
+                    <span className="rows__meta">{t("settings.dawMeta", { vendor: daw.vendor, key: artworkKey(daw) })}</span>
                   </span>
                   <Switch
                     id={`daw-${daw.id}`}
@@ -331,7 +334,7 @@ export function HotkeyField({ value, onSave }: { value: string; onSave: (hotkey:
 }
 
 /** The Discord application the card comes from: its ID, applied only after a confirmation,
- *  and each DAW's artwork key inside that application. */
+ *  and each DAW's artwork key inside that application. A blank ID is DAWcord's own. */
 function DiscordRack() {
   const { boot, settings, save, snapshot } = useModel();
   const toast = useToast();
@@ -343,21 +346,28 @@ function DiscordRack() {
   // The ID being edited, or null while the saved one stands. Applying it asks first, because
   // it reconnects Discord and swaps where the artwork comes from.
   const [draft, setDraft] = useState<string | null>(null);
+  // The ID to apply once confirmed: the one typed, or "" for DAWcord's own.
   const [confirming, setConfirming] = useState<string | null>(null);
 
   const report: Report = (error) => error && toast(error, "danger");
 
   if (!boot || !settings) return null;
   const discord = settings.discord;
-  // Digits only, as the engine keeps it.
-  const id = (draft ?? discord.clientId).replace(/\D/g, "").slice(0, 32);
-  const changed = draft !== null && id !== discord.clientId;
-  const custom = discord.clientId !== DEFAULT_DISCORD_CLIENT_ID;
+  const own = boot.defaultDiscordClientId;
+  const custom = discord.clientId !== own;
+  // Digits only, as the engine keeps it. DAWcord's own application shows as a blank field.
+  const id = (draft ?? (custom ? discord.clientId : "")).replace(/\D/g, "").slice(0, 32);
+  // What the engine holds once this is applied: a blank ID falls back to its own.
+  const effective = id || own;
+  const changed = draft !== null && effective !== discord.clientId;
+  // Going back to DAWcord's own application asks a different question than leaving it.
+  const restoring = confirming === "" || confirming === own;
 
   const apply = async (clientId: string) => {
     const current = latest.current?.discord;
     setDraft(null);
     if (!current) return;
+    // Empty is DAWcord's own application: every save normalizes it to the shipped ID.
     report(await save("discord", { ...current, clientId }));
   };
   /** One DAW's key inside the user's application; empty falls back to the DAW's own key. */
@@ -384,68 +394,67 @@ function DiscordRack() {
               autoComplete="off"
               spellCheck={false}
               value={id}
+              placeholder={t("settings.clientIdPlaceholder")}
               aria-describedby="client-id-state"
               onChange={(event) => setDraft(event.target.value.replace(/\D/g, "").slice(0, 32))}
             />
+            {/* A typed ID is offered for this application; an emptied field, for DAWcord's own. */}
             {changed ? (
               <button type="button" className="btn" onClick={() => setConfirming(id)}>
-                {t("settings.clientIdApply")}
+                {t(id ? "settings.clientIdApply" : "settings.clientIdRestore")}
               </button>
-            ) : null}
-            {custom ? (
-              <button type="button" className="btn btn--ghost" onClick={() => setConfirming(DEFAULT_DISCORD_CLIENT_ID)}>
+            ) : custom ? (
+              <button type="button" className="btn btn--ghost" onClick={() => setConfirming("")}>
                 {t("settings.clientIdRestore")}
               </button>
             ) : null}
           </div>
-          {/* A wrong ID used to look like "Discord is not running"; show what Discord answered. */}
+          {/* A wrong ID used to look like "Discord is not running"; say what Discord answered. */}
           <span className="field__hint text-danger" id="client-id-state" role="status">
-            {snapshot?.discord.error ?? ""}
+            {snapshot?.discord.error
+              ? t("settings.discordError", { error: snapshot.discord.error }) +
+                (custom ? ` ${t("settings.discordErrorHint")}` : "")
+              : ""}
           </span>
         </FieldGroup>
         <Field id="artwork-guide" name={t("settings.artworkGuide")} hint={t("settings.artworkGuideHint")}>
           <button
             type="button"
             className="btn"
-            onClick={() => api.openLink(`${boot.links.website}/guide.html`).catch((reason) => report(message(reason)))}
+            onClick={() => api.openLink(`${boot.links.website}/guide`).catch((reason) => report(message(reason)))}
           >
             <Icon name="image" className="icon--button" />
             {t("settings.artworkGuideButton")}
           </button>
         </Field>
       </div>
+      <div className="rack__body" style={{ display: "grid", gap: 4 }}>
+        <span className="field__name">{t("settings.assetKeys")}</span>
+        <span className="field__hint">{t("settings.assetKeysHint")}</span>
+      </div>
       <div className="fields">
-        <FieldGroup labelId="asset-keys-label" name={t("settings.assetKeys")} hint={t("settings.assetKeysHint")}>
-          <div className="fields fields--stacked">
-            {boot.daws.map((daw) => (
-              <Field key={daw.id} id={`asset-${daw.id}`} name={daw.name} hint={t("settings.assetKeyDefault", { key: daw.asset })}>
-                <DebouncedInput
-                  id={`asset-${daw.id}`}
-                  className="input input--mono"
-                  value={discord.assets[daw.id] ?? ""}
-                  maxLength={64}
-                  placeholder={daw.asset}
-                  aria-label={t("settings.assetKeys")}
-                  onCommit={(next) => commitAsset(daw.id, next)}
-                />
-              </Field>
-            ))}
-          </div>
-        </FieldGroup>
+        {boot.daws.map((daw) => (
+          <Field key={daw.id} id={`asset-${daw.id}`} name={daw.name} hint={t("settings.assetKeyDefault", { key: daw.asset })}>
+            <DebouncedInput
+              id={`asset-${daw.id}`}
+              className="input input--mono"
+              value={discord.assets[daw.id] ?? ""}
+              maxLength={64}
+              placeholder={daw.asset}
+              onCommit={(next) => commitAsset(daw.id, next)}
+            />
+          </Field>
+        ))}
       </div>
       {confirming !== null ? (
         <ConfirmDialog
-          title={t("settings.clientIdTitle")}
-          confirmLabel={t("settings.clientIdApply")}
+          title={t(restoring ? "settings.clientIdRestoreTitle" : "settings.clientIdTitle")}
+          confirmLabel={t(restoring ? "settings.clientIdRestore" : "settings.clientIdApply")}
           tone="primary"
           onClose={() => setConfirming(null)}
-          onConfirm={() => {
-            const pending = confirming;
-            setConfirming(null);
-            if (pending) void apply(pending);
-          }}
+          onConfirm={() => void apply(confirming ?? "")}
         >
-          <p>{t("settings.clientIdBody")}</p>
+          <p>{t(restoring ? "settings.clientIdRestoreBody" : "settings.clientIdBody")}</p>
         </ConfirmDialog>
       ) : null}
     </Rack>

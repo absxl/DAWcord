@@ -29,6 +29,11 @@ const PICTURES = [
   ["docs/screenshots/presence.png", "img/presence.png"],
   ["docs/screenshots/stats.png", "img/stats.png"],
   ["docs/screenshots/share-card.png", "img/share-card.png"],
+  // The custom artwork guide, site/guide.html. The three DAW pictures it offers for upload are
+  // the same files as img/daw/.
+  ["docs/screenshots/discord-application.png", "img/discord-application.png"],
+  ["docs/discord-assets/icon_play.png", "img/art/icon_play.png"],
+  ["docs/discord-assets/icon_pause.png", "img/art/icon_pause.png"],
 ];
 
 const copies = [];

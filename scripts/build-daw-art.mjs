@@ -133,6 +133,29 @@ both("fl_studio.png", flStudio);
 both("ableton_live.png", ableton);
 both("pro_tools.png", proTools);
 
+// The small corner icons, drawn in DAWcord's own style: a dark rounded square with the
+// brand-green glyph, legible at the 40 px size Discord shows them at. A user's own
+// application needs these two uploads as well, or the corner icon vanishes.
+const glyph = (inner) =>
+  new Resvg(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512">
+      <rect width="512" height="512" rx="96" fill="#232327" stroke="#2C2C31" stroke-width="6"/>
+      ${inner}
+    </svg>`,
+  ).render().asPng();
+const iconPlay = glyph(
+  '<path d="M205 168 L352 256 L205 344 Z" fill="#3BD26B" stroke="#3BD26B" stroke-width="28" stroke-linejoin="round"/>',
+);
+const iconPause = glyph(
+  '<g fill="#3BD26B"><rect x="172" y="156" width="64" height="200" rx="20"/><rect x="276" y="156" width="64" height="200" rx="20"/></g>',
+);
+for (const [name, png] of [["icon_play.png", iconPlay], ["icon_pause.png", iconPause]]) {
+  const file = path.join(root, "docs", "discord-assets", name);
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, png);
+  outputs.push(path.relative(root, file));
+}
+
 // The sheet that says which PNG goes under which name in the Discord Developer Portal.
 const daws = [
   { name: "FL Studio", vendor: "Image-Line", key: "fl_logo", accent: "#FF7E1B", png: PNG.sync.write(flStudio), note: "Replace the one on your app, same name" },
@@ -164,9 +187,11 @@ const guide = new Resvg(
     ${daws.map(card).join("")}
     <rect x="56" y="564" width="1328" height="74" rx="14" fill="#1B1B1F" stroke="#2C2C31"/>
     <text x="82" y="596" font-size="16" font-weight="600" fill="#F2F2F4">Small images (the corner icon)</text>
-    <text x="82" y="621" font-size="14" fill="#9A9AA3">Already on your app. DAWcord uses them for Playing and Idle.</text>
-    <text x="600" y="606" font-size="17" font-family="Consolas, monospace" fill="#3BD26B">icon_play</text>
-    <text x="760" y="606" font-size="17" font-family="Consolas, monospace" fill="#3BD26B">icon_pause</text>
+    <text x="82" y="621" font-size="14" fill="#9A9AA3">Upload these to your own app too. DAWcord uses them for Playing and Idle.</text>
+    <image x="620" y="579" width="44" height="44" href="data:image/png;base64,${iconPlay.toString("base64")}"/>
+    <text x="676" y="606" font-size="17" font-family="Consolas, monospace" fill="#3BD26B">icon_play</text>
+    <image x="820" y="579" width="44" height="44" href="data:image/png;base64,${iconPause.toString("base64")}"/>
+    <text x="876" y="606" font-size="17" font-family="Consolas, monospace" fill="#3BD26B">icon_pause</text>
     <rect x="56" y="666" width="646" height="268" rx="16" fill="#1B1B1F" stroke="#2C2C31"/>
     <text x="84" y="708" font-size="18" font-weight="700" fill="#F2F2F4">How to upload</text>
     ${[
