@@ -1,5 +1,6 @@
 /* The share card: one period's figures as a picture, drawn on a canvas in the colours of the
- * DAW in use, and the same figures as a few lines of text. Nothing leaves the computer here. */
+ * DAW in use or of another chosen for the card, and the same figures as a few lines of text.
+ * Nothing leaves the computer here. */
 
 import { MARK_D } from "../assets/brand/markPath";
 import { duration } from "./format";
@@ -69,8 +70,8 @@ export interface CardInput {
   period: string;
   accent: string;
   accent2: string;
-  /** The artwork of the DAW in use, large and faint behind everything. Null when no DAW
-   *  runs: the brand mark takes its place. */
+  /** The picture large and faint behind everything: the artwork of the DAW the card wears, or
+   *  one of the user's own. Null when the card wears DAWcord's: the brand mark takes its place. */
   art: string | null;
   /** The artwork of the DAW of the project that got the most time, or null. */
   topArt: string | null;
@@ -152,12 +153,16 @@ export async function drawCard(canvas: HTMLCanvasElement, input: CardInput): Pro
   ctx.fillStyle = glow;
   ctx.fillRect(0, 0, CARD_WIDTH, CARD_HEIGHT);
 
-  // The DAW itself, large and faint behind the headline on the left: the one in use, or the
-  // brand mark when no DAW runs. It bleeds off the bottom, so it reads as a backdrop.
+  // The picture itself, large and faint behind the headline on the left: the one the card wears,
+  // DAWcord's mark or the user's own. It bleeds off the bottom, so it reads as a backdrop. One
+  // that is not square keeps its shape, inside the same square.
   ctx.save();
   ctx.globalAlpha = 0.15;
   if (art) {
-    ctx.drawImage(art, 16, 26, 650, 650);
+    const fit = Math.min(650 / art.width, 650 / art.height);
+    const width = art.width * fit;
+    const height = art.height * fit;
+    ctx.drawImage(art, 16 + (650 - width) / 2, 26 + (650 - height) / 2, width, height);
   } else {
     ctx.translate(50, 110);
     ctx.scale(560 / 180, 640 / 208);

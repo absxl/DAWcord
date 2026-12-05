@@ -3,13 +3,27 @@
 
 import { useEffect, useRef, useState } from "react";
 
-import { api } from "../lib/api";
+import { api, message } from "../lib/api";
 import { useT } from "../lib/i18n";
 import { drawCard, shareText } from "../lib/shareCard";
 import { useModel, useToast } from "../lib/store";
-import type { DayTotal, StatsSummary } from "../lib/types";
-import { Icon } from "../components/Brand";
+import type { DayTotal, PickedImage, StatsSummary } from "../lib/types";
+import { BrandMark, Icon } from "../components/Brand";
 import { Dialog } from "../components/Dialog";
+
+/** What sits large and faint behind the figures: the colours and artwork of a theme the card
+ *  wears, or a picture of the user's own. */
+type Background = { kind: "theme"; id: string } | { kind: "custom"; picture: PickedImage };
+
+/** Whether the page can draw a picture, before it is chosen. */
+function drawable(source: string): Promise<boolean> {
+  return new Promise((resolve) => {
+    const image = new Image();
+    image.onload = () => resolve(true);
+    image.onerror = () => resolve(false);
+    image.src = source;
+  });
+}
 
 export function ShareDialog({
   summary,
@@ -29,12 +43,21 @@ export function ShareDialog({
   const toast = useToast();
   const canvas = useRef<HTMLCanvasElement>(null);
   const [ready, setReady] = useState(false);
-  const theme = boot?.themes.find((entry) => entry.id === snapshot?.theme.id);
-  // Large in the background: the DAW whose colours the card wears. Small, by the project
-  // that got the most time: that project's own DAW.
-  const art = boot?.daws.find((entry) => entry.theme.id === theme?.id)?.art ?? null;
+  // The card wears the DAW in use, until another background is chosen here.
+  const [background, setBackground] = useState<Background | null>(null);
+
+  const themeId = background?.kind === "theme" ? background.id : snapshot?.theme.id;
+  const theme = boot?.themes.find((entry) => entry.id === themeId);
+  // Large in the background: the artwork of the theme the card wears, or the picture chosen.
+  // Small, by the project that got the most time: that project's own DAW.
+  const art =
+    background?.kind === "custom"
+      ? background.picture.dataUrl
+      : (boot?.daws.find((entry) => entry.theme.id === themeId)?.art ?? null);
   const topDaw = summary.projects[0]?.daw;
   const topArt = topDaw ? (boot?.daws.find((entry) => entry.name === topDaw)?.art ?? null) : null;
+  const custom = background?.kind === "custom" ? background.picture : null;
+  const selected = background?.kind === "custom" ? "custom" : themeId;
 
   useEffect(() => {
     if (!theme) return;
@@ -98,10 +121,22 @@ export function ShareDialog({
       () => toast(failed, "danger"),
     );
 
+  const pick = async () => {
+    try {
+      const picture = await api.pickImage();
+      if (!picture) return;
+      if (await drawable(picture.dataUrl)) setBackground({ kind: "custom", picture });
+      else toast(t("stats.backgroundUnreadable"), "danger");
+    } catch (reason) {
+      toast(message(reason), "danger");
+    }
+  };
+
   return (
     <Dialog
       title={t("stats.shareTitle")}
       wide
+      scroll
       onClose={onClose}
       footer={
         <>
@@ -128,6 +163,46 @@ export function ShareDialog({
         </>
       }
     >
+      <div className="share__background">
+        <span className="caps" id="share-background">
+          {t("stats.background")}
+        </span>
+        <div className="theme-choices" role="radiogroup" aria-labelledby="share-background">
+          {(boot?.themes ?? []).map((entry) => {
+            const picture = boot?.daws.find((daw) => daw.theme.id === entry.id)?.art;
+            return (
+              <label key={entry.id} className="theme-choice" htmlFor={`share-background-${entry.id}`}>
+                <input
+                  type="radio"
+                  className="visually-hidden"
+                  id={`share-background-${entry.id}`}
+                  name="share-background"
+                  value={entry.id}
+                  checked={selected === entry.id}
+                  onChange={() => setBackground({ kind: "theme", id: entry.id })}
+                />
+                {picture ? (
+                  <img className="theme-choice__pic" src={picture} alt="" width={22} height={22} />
+                ) : (
+                  <BrandMark className="theme-choice__mark" style={{ fill: entry.accent }} />
+                )}
+                {entry.label}
+              </label>
+            );
+          })}
+        </div>
+        <button
+          type="button"
+          className="theme-choice"
+          aria-pressed={selected === "custom"}
+          title={t("stats.backgroundPick")}
+          onClick={() => void pick()}
+        >
+          {custom ? <img className="theme-choice__pic" src={custom.dataUrl} alt="" width={22} height={22} /> : null}
+          <Icon name={custom ? "refresh" : "image"} className="icon--button" />
+          <span className="share__file">{custom?.name ?? t("stats.backgroundCustom")}</span>
+        </button>
+      </div>
       <canvas ref={canvas} className="share__card" width={1200} height={630} aria-label={t("stats.shareTitle")} />
       <p className="field__hint">{t("stats.shareHint")}</p>
     </Dialog>

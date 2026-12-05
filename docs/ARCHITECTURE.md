@@ -145,7 +145,7 @@ Everything under `src/`: React 19 and TypeScript, with plain CSS.
 | `lib/types.ts` | Mirrors of the Rust types. |
 | `lib/i18n.ts`, `i18n/` | English and Italian. `TKey` is derived from `en.json`, so a missing key does not compile. |
 | `lib/markdown.tsx` | Release notes as elements. It builds React nodes, so notes never carry markup. |
-| `lib/shareCard.ts` | The statistics share card, drawn on a canvas in the DAW's colours, and the same figures as text. |
+| `lib/shareCard.ts` | The statistics share card, drawn on a canvas in the colours of a chosen background: the DAW in use, another, or a picture of the user's own. The same figures as text. |
 | `features/` | One file per screen: Dashboard, Presence, Stats, Settings, About, plus the window shell, sharing and updates. |
 | `components/` | The rack panels, LEDs, step pads, switches, the knob, the Discord card, dialogs. |
 | `styles/` | `tokens.css` holds every colour, size and duration. Components only use tokens. |

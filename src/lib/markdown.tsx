@@ -5,12 +5,14 @@ import { Fragment, type ReactNode } from "react";
 
 import { api } from "./api";
 
+/** Prose is one string: the changelog wraps its entries over several lines, which read as
+ *  one sentence in a panel narrower than the page. */
 type Block =
   | { kind: "heading"; level: 1 | 2; text: string }
-  | { kind: "paragraph"; lines: string[] }
+  | { kind: "paragraph"; text: string }
   | { kind: "list"; ordered: boolean; items: string[] }
   | { kind: "code"; text: string }
-  | { kind: "quote"; lines: string[] }
+  | { kind: "quote"; text: string }
   | { kind: "rule" };
 
 const BULLET = /^\s*[-*+]\s+(.*)$/;
@@ -21,6 +23,18 @@ const FENCE = /^\s{0,3}(`{3,}|~{3,})/;
 const QUOTE = /^\s*>\s?(.*)$/;
 
 const itemOf = (line: string) => BULLET.exec(line) ?? NUMBERED.exec(line);
+
+function startsBlock(line: string) {
+  return FENCE.test(line) || HEADING.test(line) || RULE.test(line) || QUOTE.test(line) || !!itemOf(line);
+}
+
+/** The prose from `from` on, as one string, and where it ends: at a blank line or the start of
+ *  another block. A line that is only the wrapped rest of the one before belongs to it. */
+function prose(lines: string[], from: number): [string, number] {
+  let end = from;
+  while (end < lines.length && lines[end].trim() && !startsBlock(lines[end])) end += 1;
+  return [lines.slice(from, end).map((line) => line.trim()).join(" "), end];
+}
 
 function parse(source: string): Block[] {
   const blocks: Block[] = [];
@@ -65,32 +79,30 @@ function parse(source: string): Block[] {
         if (!match) break;
         quoted.push(match[1]);
       }
-      blocks.push({ kind: "quote", lines: quoted });
+      blocks.push({ kind: "quote", text: quoted.join(" ") });
       continue;
     }
     if (itemOf(line)) {
       const ordered = NUMBERED.test(line) && !BULLET.test(line);
       const items: string[] = [];
-      for (; i < lines.length; i += 1) {
-        const match = ordered ? NUMBERED.exec(lines[i]) : BULLET.exec(lines[i]);
+      // An entry ends at the next one, a blank line or the start of another block.
+      for (; i < lines.length; ) {
+        const match = (ordered ? NUMBERED : BULLET).exec(lines[i]);
         if (!match) break;
         // A task list item keeps its tick as text.
-        items.push(match[1].replace(/^\[( |x|X)\]\s+/, (_match, done: string) => (done === " " ? "☐ " : "☑ ")));
+        const first = match[1].replace(/^\[( |x|X)\]\s+/, (_match, done: string) => (done === " " ? "☐ " : "☑ "));
+        const [rest, next] = prose(lines, i + 1);
+        items.push([first, rest].filter(Boolean).join(" "));
+        i = next;
       }
       blocks.push({ kind: "list", ordered, items });
       continue;
     }
-    const paragraph = [line];
-    for (i += 1; i < lines.length && lines[i].trim() && !startsBlock(lines[i]); i += 1) {
-      paragraph.push(lines[i]);
-    }
-    blocks.push({ kind: "paragraph", lines: paragraph });
+    const [text, next] = prose(lines, i);
+    blocks.push({ kind: "paragraph", text });
+    i = next;
   }
   return blocks;
-}
-
-function startsBlock(line: string) {
-  return FENCE.test(line) || HEADING.test(line) || RULE.test(line) || QUOTE.test(line) || !!itemOf(line);
 }
 
 /** Pictures, bold, inline code, links and bare addresses, in the order they appear. A picture
@@ -156,13 +168,6 @@ function inline(value: string, key: string): ReactNode[] {
   return out;
 }
 
-/** Lines of a paragraph or quote: GitHub shows each line of release notes on its own row. */
-function rows(lines: string[], key: string): ReactNode[] {
-  return lines.flatMap((line, index) =>
-    index === 0 ? inline(line, `${key}-${index}`) : [<br key={`${key}-break-${index}`} />, ...inline(line, `${key}-${index}`)],
-  );
-}
-
 /** Release notes as markdown. Not a general markdown parser: only what GitHub release bodies use. */
 export function Markdown({ source }: { source: string }) {
   return (
@@ -175,11 +180,11 @@ export function Markdown({ source }: { source: string }) {
             return <Heading key={key}>{inline(block.text, key)}</Heading>;
           }
           case "paragraph":
-            return <p key={key}>{rows(block.lines, key)}</p>;
+            return <p key={key}>{inline(block.text, key)}</p>;
           case "quote":
             return (
               <blockquote key={key}>
-                <p>{rows(block.lines, key)}</p>
+                <p>{inline(block.text, key)}</p>
               </blockquote>
             );
           case "list": {

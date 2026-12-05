@@ -1,3 +1,5 @@
+import type { CSSProperties } from "react";
+
 import icons from "../../design/icons.json";
 import { MARK_D } from "../assets/brand/markPath";
 
@@ -30,9 +32,9 @@ export function Icon({ name, className }: { name: IconName; className?: string }
 }
 
 /** The DAWcord badge, traced from the author's artwork. Decorative: the wordmark carries the name. */
-export function BrandMark({ className }: { className: string }) {
+export function BrandMark({ className, style }: { className: string; style?: CSSProperties }) {
   return (
-    <svg className={className} viewBox="0 0 180 208" aria-hidden="true">
+    <svg className={className} style={style} viewBox="0 0 180 208" aria-hidden="true">
       <path fillRule="evenodd" d={MARK_D} />
     </svg>
   );

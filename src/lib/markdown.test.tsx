@@ -1,3 +1,4 @@
+import changelog from "../../CHANGELOG.md?raw";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
@@ -10,10 +11,24 @@ const html = (source: string) => renderToStaticMarkup(createElement(Markdown, { 
 const body = (source: string) => html(source).replace(/^<div class="notes">|<\/div>$/g, "");
 
 describe("release notes as markdown", () => {
-  it("keeps the line breaks GitHub shows", () => {
-    expect(body("# What's new\n\nFirst line\nsecond line\r\n\r\nThird")).toBe(
-      "<h3>What&#x27;s new</h3><p>First line<br/>second line</p><p>Third</p>",
+  it("reads an entry wrapped over several lines as one, its emphasis and code whole", () => {
+    expect(body("- **Settings → Discord\n  application** and from the About page, and lives at\n  `dawcord.carletti.work/guide`.\r\n- Next one")).toBe(
+      "<ul><li><strong>Settings → Discord application</strong> and from the About page, and lives at <code>dawcord.carletti.work/guide</code>.</li><li>Next one</li></ul>",
     );
+  });
+
+  it("reads the changelog itself: every release whole, with no marker left showing", () => {
+    const sections = changelog.split(/^## \[/m).slice(1);
+    expect(sections.length).toBeGreaterThan(1);
+    for (const section of sections) {
+      const out = html(section.slice(section.indexOf("\n") + 1).split(/^\[[^\]]+\]:\s/m)[0]);
+      expect(out).not.toContain("**");
+      expect(out).not.toContain("`");
+    }
+    // 2.1.0 has three, two and four entries under Added, Changed and Fixed.
+    const recent = changelog.slice(changelog.indexOf("## [2.1.0]"), changelog.indexOf("## [2.0.3]"));
+    expect(html(recent).match(/<li>/g)).toHaveLength(9);
+    expect(body(recent)).toContain("<li><strong>Your own Discord application.</strong> A new section in Settings");
   });
 
   it("renders both kinds of list, and a task list keeps its ticks", () => {
@@ -47,9 +62,7 @@ describe("release notes as markdown", () => {
   });
 
   it("renders quotes and rules", () => {
-    expect(body("> quoted\n> more\n\n---\nafter")).toBe(
-      "<blockquote><p>quoted<br/>more</p></blockquote><hr/><p>after</p>",
-    );
+    expect(body("> quoted\n> more\n\n---\nafter")).toBe("<blockquote><p>quoted more</p></blockquote><hr/><p>after</p>");
   });
 
   it("never renders markup, a non-web link, or loads a picture from the notes", () => {

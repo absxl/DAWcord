@@ -633,6 +633,74 @@ pub async fn save_image(
     Ok(Some(path.to_string_lossy().into_owned()))
 }
 
+/// A picture the user chose for the share card, as the interface can draw it.
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PickedImage {
+    /// The file's name, shown with the choice.
+    pub name: String,
+    pub data_url: String,
+}
+
+/// Asks for a picture to put behind the figures on the share card, and reads it. Returns None
+/// when the dialog was cancelled. Async for the same reason as the exports: the blocking dialog
+/// must not run on the main thread.
+#[tauri::command]
+pub async fn pick_image(app: AppHandle) -> Result<Option<PickedImage>, String> {
+    let picked = app
+        .dialog()
+        .file()
+        .add_filter("Pictures", &["png", "jpg", "jpeg", "webp", "gif", "bmp"])
+        .blocking_pick_file();
+    let Some(path) = picked
+        .as_ref()
+        .and_then(|file| file.as_path())
+        .map(Path::to_path_buf)
+    else {
+        return Ok(None);
+    };
+    read_picture(&path).map(Some)
+}
+
+/// A file as a data URL, in a kind the webview draws and a canvas keeps. SVG is left out: it is
+/// a document, not a picture.
+fn read_picture(path: &Path) -> Result<PickedImage, String> {
+    use base64::Engine;
+
+    let kind = match path
+        .extension()
+        .and_then(|ext| ext.to_str())
+        .map(str::to_ascii_lowercase)
+        .as_deref()
+    {
+        Some("png") => "image/png",
+        Some("jpg" | "jpeg") => "image/jpeg",
+        Some("webp") => "image/webp",
+        Some("gif") => "image/gif",
+        Some("bmp") => "image/bmp",
+        _ => {
+            return Err(
+                "only a PNG, JPEG, WebP, GIF or BMP picture can go on the card".to_string(),
+            );
+        }
+    };
+    let bytes = std::fs::read(path).map_err(|error| format!("{}: {error}", path.display()))?;
+    // It crosses to the interface as text, four characters for every three bytes.
+    if bytes.len() > 16 * 1024 * 1024 {
+        return Err("that picture is too large: up to 16 MB".to_string());
+    }
+    Ok(PickedImage {
+        name: path
+            .file_name()
+            .map(|name| name.to_string_lossy().into_owned())
+            .unwrap_or_default(),
+        data_url: format!(
+            "data:{kind};base64,{}",
+            base64::engine::general_purpose::STANDARD.encode(bytes)
+        ),
+    })
+}
+
 #[tauri::command]
 pub fn clear_stats(state: State<'_, App>) -> Result<(), String> {
     state
@@ -661,4 +729,36 @@ pub async fn get_diagnostics(
     query: Option<String>,
 ) -> Result<Diagnostics, String> {
     Ok(diagnostics(&state, query))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A picture of the repository, read as the interface draws it.
+    #[test]
+    fn a_picture_is_read_as_a_data_url() {
+        use base64::Engine;
+
+        let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("../public/brand/app-icon.png");
+        let picture = read_picture(&path).expect("a PNG is a picture");
+        assert_eq!(picture.name, "app-icon.png");
+        let payload = picture
+            .data_url
+            .strip_prefix("data:image/png;base64,")
+            .expect("a PNG data URL");
+        assert_eq!(
+            base64::engine::general_purpose::STANDARD
+                .decode(payload)
+                .unwrap(),
+            std::fs::read(&path).unwrap()
+        );
+    }
+
+    #[test]
+    fn anything_that_is_not_a_picture_is_refused() {
+        let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("Cargo.toml");
+        let error = read_picture(&path).unwrap_err();
+        assert!(error.contains("PNG"), "{error}");
+    }
 }

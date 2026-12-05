@@ -9,6 +9,7 @@ import type {
   Discord,
   General,
   ImportReport,
+  PickedImage,
   Presence,
   Settings,
   Snapshot,
@@ -55,6 +56,8 @@ export const api = {
   diagnostics: (query: string | null) => invoke<Diagnostics>("get_diagnostics", { query }),
   /** Asks where to save and writes a PNG given as a data URL. */
   saveImage: (fileName: string, dataUrl: string) => invoke<string | null>("save_image", { fileName, dataUrl }),
+  /** Asks for a picture to put behind the figures on the share card. */
+  pickImage: () => invoke<PickedImage | null>("pick_image"),
 
   openLink: (url: string) => invoke<void>("open_link", { url }),
   openRepo: () => invoke<void>("open_repo"),

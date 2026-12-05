@@ -178,6 +178,7 @@ pub fn run() {
             crate::commands::get_stats,
             crate::commands::get_sessions,
             crate::commands::save_image,
+            crate::commands::pick_image,
             crate::commands::clear_stats,
             crate::commands::export_stats,
             crate::commands::import_stats,

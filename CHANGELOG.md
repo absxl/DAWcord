@@ -9,6 +9,22 @@ release and in the update manifest, so the app shows the same notes as the websi
 
 ## [Unreleased]
 
+## [2.1.1] - 2026-12-05
+
+### Added
+
+- The share card can wear another background. A row of choices above the card, **Background**,
+  offers FL Studio, DAWcord, Ableton Live and Pro Tools, each with its own colours and picture,
+  and **Custom…** takes a picture of your own: a PNG, JPEG, WebP, GIF or BMP. The card starts in
+  the colours of the DAW in use, as before.
+
+### Fixed
+
+- The release notes read as they were written. Each entry of the changelog is wrapped over
+  several lines, and the What's New window ended an entry at the first of them: the rest fell
+  out of its bullet, on short rows of its own, with its asterisks and backticks showing. An
+  entry is one entry again, its lines flow as one sentence, and its sections stand apart.
+
 ## [2.1.0] - 2026-12-05
 
 ### Added

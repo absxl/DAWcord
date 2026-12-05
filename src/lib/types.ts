@@ -329,6 +329,12 @@ export interface ImportReport {
   skipped: number;
 }
 
+/** A picture the user chose for the share card, as a data URL the page can draw. */
+export interface PickedImage {
+  name: string;
+  dataUrl: string;
+}
+
 /* ---- Diagnostics ----------------------------------------------------------------------------- */
 
 export interface CandidateWindow {
