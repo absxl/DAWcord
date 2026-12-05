@@ -69,5 +69,3 @@ export const api = {
   close: () => invoke<void>("window_close"),
   hide: () => invoke<void>("window_hide"),
 };
-
-export type Section = "presence" | "general" | "discord" | "daws" | "updates";

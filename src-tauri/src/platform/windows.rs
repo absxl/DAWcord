@@ -96,7 +96,7 @@ unsafe extern "system" fn collect(hwnd: HWND, lparam: LPARAM) -> BOOL {
 }
 
 /// Executable file name of a process, without a path.
-pub fn exe_name(pid: u32) -> Option<String> {
+fn exe_name(pid: u32) -> Option<String> {
     // SAFETY: each handle is valid for the duration of its use and is closed afterwards.
     unsafe {
         let process = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid).ok()?;

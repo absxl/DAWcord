@@ -25,8 +25,9 @@ use tauri_plugin_updater::{RemoteRelease, Update, UpdaterExt};
 use url::Url;
 
 use crate::app::App;
+use crate::clock::unix_now;
 use crate::config::{Settings, UpdateChannel};
-use crate::links::{REPO, REPO_API};
+use crate::links::{self, REPO, REPO_API};
 
 /// The automatic check waits this long after launch, then runs this often.
 const FIRST_CHECK_AFTER: Duration = Duration::from_secs(10);
@@ -120,7 +121,7 @@ enum Manifest {
 impl Manifest {
     /// An `http(s)` address, or the path of a manifest file.
     fn parse(text: &str) -> Result<Self, String> {
-        if text.starts_with("https://") || text.starts_with("http://") {
+        if links::is_web_url(text) {
             return Url::parse(text)
                 .map(Manifest::Remote)
                 .map_err(|error| error.to_string());
@@ -142,13 +143,6 @@ impl fmt::Display for Manifest {
 
 fn current_version() -> Version {
     Version::parse(env!("CARGO_PKG_VERSION")).expect("the package version is valid semver")
-}
-
-fn now() -> i64 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|elapsed| elapsed.as_secs() as i64)
-        .unwrap_or(0)
 }
 
 fn pending_file(dir: &Path) -> PathBuf {
@@ -613,7 +607,7 @@ pub async fn install_update(app: AppHandle) -> Result<(), String> {
         Pending {
             from: current_version().to_string(),
             to: to.to_string(),
-            at: now(),
+            at: unix_now(),
             endpoint: found.manifest.to_string(),
             notes: None,
             notes_shown: false,
@@ -634,7 +628,7 @@ pub async fn retry_update(app: AppHandle) -> Result<(), String> {
         app,
         Pending {
             from: current_version().to_string(),
-            at: now(),
+            at: unix_now(),
             ..pending
         },
         target,
@@ -656,7 +650,7 @@ pub async fn rollback_update(app: AppHandle, version: String) -> Result<(), Stri
         Pending {
             from: current_version().to_string(),
             to: target.to_string(),
-            at: now(),
+            at: unix_now(),
             endpoint: endpoint.to_string(),
             notes: None,
             notes_shown: false,

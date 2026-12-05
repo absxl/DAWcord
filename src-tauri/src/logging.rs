@@ -12,8 +12,8 @@ use tracing_subscriber::{fmt, EnvFilter};
 
 use crate::config::LogLevel;
 
-pub const MAX_FILE_BYTES: u64 = 1024 * 1024;
-pub const FILES_KEPT: usize = 5;
+const MAX_FILE_BYTES: u64 = 1024 * 1024;
+const FILES_KEPT: usize = 5;
 const LOG_NAME: &str = "dawcord.log";
 
 struct State {

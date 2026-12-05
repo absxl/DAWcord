@@ -3,11 +3,12 @@
 
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender};
 use std::sync::{Arc, Mutex};
-use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
+use std::time::{Duration, Instant};
 
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager};
 
+use crate::clock::unix_now;
 use crate::config::{AccentMode, Settings, SettingsStore, TransportMode};
 use crate::daw::{self, DawTheme, DetectedDaw};
 use crate::discord::{ConnView, DiscordManager};
@@ -285,13 +286,6 @@ pub fn spawn(
         },
         latest,
     )
-}
-
-fn unix_now() -> i64 {
-    SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map(|elapsed| elapsed.as_secs() as i64)
-        .unwrap_or(0)
 }
 
 /// Whether two presence texts differ only in their digits: a `{time}` token ticking over.
@@ -619,7 +613,7 @@ fn large_image(settings: &Settings, daw: &DetectedDaw) -> String {
 }
 
 /// The theme the UI shows: a pinned one, otherwise the DAW's own, otherwise the brand's.
-pub fn current_theme(settings: &Settings, daw: Option<&DetectedDaw>) -> DawTheme {
+fn current_theme(settings: &Settings, daw: Option<&DetectedDaw>) -> DawTheme {
     match settings.general.accent_mode {
         AccentMode::Fixed => daw::theme(&settings.general.fixed_accent),
         AccentMode::FollowDaw => daw.map(|daw| daw.def.theme).unwrap_or(daw::BRAND),
@@ -643,7 +637,6 @@ mod tests {
             pid: 1,
             hwnd: 1,
             exe: "FL64.exe".into(),
-            title: "Night Drive.flp - FL Studio 2024".into(),
             project: "Night Drive".into(),
             file_name: Some("Night Drive.flp".into()),
         }

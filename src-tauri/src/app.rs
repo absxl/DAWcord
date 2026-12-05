@@ -161,7 +161,6 @@ pub fn run() {
             crate::commands::update_general,
             crate::commands::update_discord,
             crate::commands::update_daws,
-            crate::commands::update_stats,
             crate::commands::update_updates,
             crate::commands::reset_settings,
             crate::commands::reset_session_timer,

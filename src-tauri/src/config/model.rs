@@ -5,6 +5,7 @@ use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
 use crate::daw;
+use crate::links;
 
 pub const SCHEMA_VERSION: u32 = 2;
 pub const DEFAULT_DISCORD_CLIENT_ID: &str = "1486292534002188350";
@@ -94,8 +95,7 @@ pub struct Button {
 
 impl Button {
     pub fn is_valid(&self) -> bool {
-        !self.label.trim().is_empty()
-            && (self.url.starts_with("https://") || self.url.starts_with("http://"))
+        !self.label.trim().is_empty() && links::is_web_url(&self.url)
     }
 }
 

@@ -366,7 +366,6 @@ mod tests {
             pid: 1,
             hwnd: 1,
             exe: "FL64.exe".into(),
-            title: "Night Drive.flp - FL Studio 2024".into(),
             project: "Night Drive".into(),
             file_name: Some("Night Drive.flp".into()),
         };

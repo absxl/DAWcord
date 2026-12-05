@@ -12,8 +12,7 @@ use tauri_plugin_opener::OpenerExt;
 
 use crate::app::{self, App};
 use crate::config::{
-    DawSettings, Discord, General, Presence, Settings, Stats, TransportMode, Updates,
-    MAX_CUSTOM_STATUSES,
+    DawSettings, Discord, General, Presence, Settings, TransportMode, Updates, MAX_CUSTOM_STATUSES,
 };
 use crate::daw::{self, DawTheme};
 use crate::engine::{RunningDaw, Snapshot};
@@ -132,7 +131,7 @@ pub fn toggle_presence(app: &AppHandle) {
 
 /// Opens an http(s) URL in the default browser. Anything else is refused.
 pub fn open_url(app: &AppHandle, url: &str) {
-    if !(url.starts_with("https://") || url.starts_with("http://")) {
+    if !links::is_web_url(url) {
         tracing::warn!("refusing to open a non-http URL: {url}");
         return;
     }
@@ -198,6 +197,9 @@ fn reset_settings_to_defaults(app: &AppHandle) -> Result<Settings, String> {
     })
 }
 
+/// What every statistics command answers when the database is off.
+const STATS_OFF: &str = "statistics are off";
+
 fn export_stats_to_file(
     app: &AppHandle,
     format: &str,
@@ -223,10 +225,7 @@ fn export_stats_to_file(
         return Ok(None);
     };
 
-    let db = state
-        .stats
-        .as_ref()
-        .ok_or_else(|| "statistics are off".to_string())?;
+    let db = state.stats.as_ref().ok_or_else(|| STATS_OFF.to_string())?;
     // CSV covers the chosen range, for a spreadsheet. JSON is the backup of every session,
     // the file the import reads back.
     let contents = if format == "csv" {
@@ -261,10 +260,7 @@ pub async fn import_stats(app: AppHandle) -> Result<Option<crate::stats::ImportR
         std::fs::read_to_string(&path).map_err(|error| format!("{}: {error}", path.display()))?;
 
     let state = app.state::<App>();
-    let db = state
-        .stats
-        .as_ref()
-        .ok_or_else(|| "statistics are off".to_string())?;
+    let db = state.stats.as_ref().ok_or_else(|| STATS_OFF.to_string())?;
     let report = db.import_json(&contents)?;
     tracing::info!(
         "statistics imported from {}: {} added, {} left out",
@@ -490,7 +486,6 @@ section_command!(update_presence, presence, Presence);
 section_command!(update_general, general, General);
 section_command!(update_discord, discord, Discord);
 section_command!(update_daws, daws, DawSettings);
-section_command!(update_stats, stats, Stats);
 section_command!(update_updates, updates, Updates);
 
 #[tauri::command]
@@ -579,7 +574,7 @@ pub fn get_stats(
     state
         .stats
         .as_ref()
-        .ok_or_else(|| "statistics are off".to_string())?
+        .ok_or_else(|| STATS_OFF.to_string())?
         .summary(range_days, daw.as_deref())
         .map_err(|error| error.to_string())
 }
@@ -593,7 +588,7 @@ pub fn get_sessions(
     state
         .stats
         .as_ref()
-        .ok_or_else(|| "statistics are off".to_string())?
+        .ok_or_else(|| STATS_OFF.to_string())?
         .sessions(&query)
         .map_err(|error| error.to_string())
 }
@@ -706,7 +701,7 @@ pub fn clear_stats(state: State<'_, App>) -> Result<(), String> {
     state
         .stats
         .as_ref()
-        .ok_or_else(|| "statistics are off".to_string())?
+        .ok_or_else(|| STATS_OFF.to_string())?
         .clear()
         .map_err(|error| error.to_string())
 }

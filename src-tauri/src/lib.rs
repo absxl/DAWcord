@@ -1,6 +1,7 @@
 //! DAWcord: show your DAW sessions on Discord with Rich Presence.
 
 mod app;
+mod clock;
 mod commands;
 mod config;
 mod daw;

@@ -166,11 +166,6 @@ export interface Snapshot {
   uiVisible: boolean;
 }
 
-export interface MeterReading {
-  /** Output level from 0 to 1. */
-  level: number;
-}
-
 /* ---- Bootstrap ----------------------------------------------------------------------------- */
 
 export interface DawInfo {

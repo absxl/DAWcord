@@ -17,7 +17,7 @@ const VALUE_NAME: &str = if cfg!(debug_assertions) {
 };
 
 /// Command line stored in the Run key for the current executable.
-pub fn command() -> io::Result<String> {
+fn command() -> io::Result<String> {
     let exe = std::env::current_exe()?;
     Ok(format!("\"{}\" --autostart", exe.display()))
 }

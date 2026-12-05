@@ -12,7 +12,7 @@ use crate::platform::windows::WinInfo;
 pub use registry::{registry, theme, themes, BRAND, STATUS_PRESETS};
 
 /// Shown when the DAW has no project loaded.
-pub const DEFAULT_UNSAVED_NAME: &str = "Untitled";
+const DEFAULT_UNSAVED_NAME: &str = "Untitled";
 
 /// Colours the UI borrows from a DAW, sampled from each DAW's default theme.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
@@ -54,7 +54,6 @@ pub struct DetectedDaw {
     pub pid: u32,
     pub hwnd: isize,
     pub exe: String,
-    pub title: String,
     /// Project name without extension, or "Untitled".
     pub project: String,
     /// File name including its extension, when the title shows one.
@@ -143,7 +142,6 @@ fn best_match(def: &'static DawDef, windows: &[WinInfo]) -> Option<DetectedDaw> 
                 pid: window.pid,
                 hwnd: window.hwnd,
                 exe: window.exe.clone(),
-                title: window.title.clone(),
                 project: project.unwrap_or_else(|| DEFAULT_UNSAVED_NAME.to_string()),
                 file_name,
             }

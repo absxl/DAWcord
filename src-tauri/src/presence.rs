@@ -56,7 +56,7 @@ fn truncate(value: &str, max_units: usize) -> String {
 
 /// The project name as shown: the custom name when enabled, otherwise the DAW's own name with
 /// or without its file extension.
-pub fn project_display_name(settings: &Settings, daw: &DetectedDaw) -> String {
+fn project_display_name(settings: &Settings, daw: &DetectedDaw) -> String {
     let presence = &settings.presence;
     if presence.custom_project_enabled && !presence.custom_project_name.trim().is_empty() {
         return presence.custom_project_name.trim().to_string();
@@ -244,7 +244,6 @@ mod tests {
             pid: 1,
             hwnd: 1,
             exe: "FL64.exe".into(),
-            title: "geradaso.flp - FL Studio 2024".into(),
             project: "geradaso".into(),
             file_name: Some("geradaso.flp".into()),
         }

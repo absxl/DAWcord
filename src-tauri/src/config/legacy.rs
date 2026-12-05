@@ -181,7 +181,7 @@ mod tests {
         assert!(settings.presence.show_extension);
         assert_eq!(settings.general.theme, Theme::Dark);
         // The saved "session time" was only the length of the last session, so it is not imported.
-        assert_eq!(settings.stats, super::super::Stats::default());
+        assert_eq!(settings.stats, super::super::model::Stats::default());
     }
 
     #[test]
