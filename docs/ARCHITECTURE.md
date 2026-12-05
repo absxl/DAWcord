@@ -24,8 +24,7 @@ Discord connection and the statistics keep running without it.
 
 ## The core
 
-Everything under `src-tauri/src/`. About 6,000 lines of Rust in small modules, each with one
-job.
+Everything under `src-tauri/src/`, in small modules, each with one job.
 
 | Module | Responsibility |
 | --- | --- |
@@ -39,7 +38,7 @@ job.
 | `stats/` | Sessions in SQLite: totals per day, hour and week, per project and DAW, the period before for comparison, streaks, a search over every session, CSV export. |
 | `commands.rs` | The commands the interface calls. |
 | `tray.rs`, `window.rs`, `hotkey.rs` | The tray icon and its menu, the main window, the global shortcut. |
-| `updater.rs` | Update checks, signed installs, the Stable and Beta channels, the failure watchdog. See `RELEASING.md`. |
+| `updater.rs` | Update checks, signed installs, the Stable and Beta channels, the failure watchdog. |
 | `logging.rs`, `paths.rs`, `links.rs` | The rotating log, where files live, the addresses the app opens. |
 
 ### The engine loop
@@ -161,7 +160,8 @@ Two conventions matter when changing things:
 ## Updates
 
 Signed packages from GitHub, two channels, a changelog before installing, and a watchdog for
-installs that did not finish. The process, the key and the secrets are in `RELEASING.md`.
+installs that did not finish. The release workflow, `.github/workflows/release.yml`, builds,
+signs and publishes a version from its `v` tag, and is the documented path for releasing.
 
 The marker written before an install carries the release notes. On the next launch, if the
 running version is the one that was installed, those notes open once in a dialog; if a new
@@ -190,8 +190,13 @@ Two environment variables keep a test away from real data:
 
 ```powershell
 cargo test --manifest-path src-tauri/Cargo.toml   # the core: detection, templates, settings, statistics, updates
+cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings
+cargo fmt --manifest-path src-tauri/Cargo.toml --check
 npm test                                          # the interface: release notes as markdown, the share text
 ```
+
+CI runs all four: a pull request that fails formatting or linting fails there, so run them
+locally first.
 
 Detection and the Discord protocol also have live checks that need a DAW: `cargo test -- --ignored`.
 

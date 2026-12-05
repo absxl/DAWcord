@@ -88,7 +88,7 @@ Only the card, to the Discord app on your own computer, and a request to GitHub 
 FL Studio, Ableton Live and Pro Tools today. The project is read from the DAW's window title, so a DAW update that changes the title can break detection until the next DAWcord release. The About page has a report you can paste into an issue.
 
 **Where are my statistics kept?**
-In one file on your computer: `stats.db`, inside DAWcord's data folder, which the Settings page can show you and move. Nothing is uploaded, ever. You can export any period to CSV or JSON, and clearing the statistics in the app empties the file for good.
+In one file on your computer: `stats.db`, inside DAWcord's data folder, which the Settings page can show you. Nothing is uploaded, ever. You can export any period to CSV or JSON, and clearing the statistics in the app empties the file for good.
 
 **Do I need my own Discord application?**
 No. DAWcord ships ready to use. For your own name and artwork on the card, create an application in the [Discord Developer Portal](https://discord.com/developers/applications) and enter its Application ID under **Settings → Discord application**; leave the field empty to use DAWcord's own. The [custom artwork guide](https://dawcord.carletti.work/guide) walks through it, and the pictures to upload are in [`docs/discord-assets`](docs/discord-assets).
@@ -111,6 +111,8 @@ npm run tauri build    # the installer in src-tauri/target/release/bundle
 
 ```powershell
 cargo test --manifest-path src-tauri/Cargo.toml   # the core
+cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings
+cargo fmt --manifest-path src-tauri/Cargo.toml --check
 npm test                                          # the interface
 ```
 
