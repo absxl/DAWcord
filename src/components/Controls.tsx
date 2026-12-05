@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type InputHTMLAttributes, type ReactNode } from "react";
 
 import { Icon, type IconName } from "./Brand";
 
@@ -130,6 +130,38 @@ export function FieldGroup({ labelId, name, hint, children }: { labelId: string;
       </div>
       <div className="field__control">{children}</div>
     </div>
+  );
+}
+
+/** A text field that saves once typing pauses. Returns the engine's error, if any. */
+export function DebouncedInput({
+  value,
+  onCommit,
+  delay = 300,
+  ...props
+}: Omit<InputHTMLAttributes<HTMLInputElement>, "value" | "onChange"> & { value: string; onCommit: (value: string) => Promise<string | null>; delay?: number }) {
+  const [draft, setDraft] = useState(value);
+  const typing = useRef(false);
+  const timer = useRef<number | undefined>(undefined);
+  // The engine may normalise what was sent; take its value once the user is not typing.
+  useEffect(() => {
+    if (!typing.current) setDraft(value);
+  }, [value]);
+  useEffect(() => () => clearTimeout(timer.current), []);
+  return (
+    <input
+      {...props}
+      value={draft}
+      onChange={(event) => {
+        setDraft(event.target.value);
+        typing.current = true;
+        clearTimeout(timer.current);
+        timer.current = window.setTimeout(async () => {
+          await onCommit(event.target.value);
+          typing.current = false;
+        }, delay);
+      }}
+    />
   );
 }
 
