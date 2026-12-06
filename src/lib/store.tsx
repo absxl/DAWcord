@@ -130,6 +130,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
       try {
         // Subscribe before the first snapshot so nothing is missed in between.
         unlisten.push(await listen<Snapshot>("state", (event) => setSnapshot(event.payload)));
+        // A change made from the tray, so that a page which later saves its own section does not
+        // put the value from before that change back.
+        unlisten.push(await listen<Settings>("settings", (event) => setSettings(event.payload)));
         unlisten.push(await listen<{ level: number }>("meter", (event) => setLevel(event.payload.level)));
         unlisten.push(await listen<string>("navigate", (event) => setPage(isPage(event.payload) ? event.payload : "about")));
         unlisten.push(

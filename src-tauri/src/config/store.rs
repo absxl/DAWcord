@@ -24,7 +24,17 @@ pub struct LoadReport {
     pub migrated: bool,
     /// The folder could not be written; changes last for this session only.
     pub read_only: bool,
+    /// The file was written by a newer DAWcord. It is read, never written, and nothing can be
+    /// changed until DAWcord is updated.
+    pub newer_schema: bool,
 }
+
+/// What a change answers when the file was written by a newer DAWcord.
+const NEWER_SCHEMA: &str =
+    "these settings were written by a newer DAWcord, so they stay as they are until DAWcord is updated";
+/// The same, when a file that could not be parsed could not be moved aside either.
+const FILE_LEFT_IN_PLACE: &str =
+    "the settings file could not be read and is left as it is, so nothing can be saved until DAWcord is restarted";
 
 /// Brings a settings file from an older build up to date. `schema_version` still holds the
 /// value the file was written with, because `normalize` runs after this. Each step runs once:
@@ -44,15 +54,31 @@ fn migrate(settings: &mut Settings, report: &mut LoadReport) {
 pub struct SettingsStore {
     path: PathBuf,
     inner: Mutex<Arc<Settings>>,
+    /// Why nothing is saved this session, when the file on disk has to stay as it is.
+    locked: Option<String>,
 }
 
 impl SettingsStore {
     pub fn load(paths: &AppPaths) -> (Self, LoadReport) {
         let path = paths.settings_file();
         let mut report = LoadReport::default();
+        let mut locked = None;
 
         let settings = match fs::read(&path) {
             Ok(bytes) => match serde_json::from_slice::<Settings>(&bytes) {
+                Ok(mut parsed) if parsed.schema_version > super::model::SCHEMA_VERSION => {
+                    // A newer DAWcord wrote this file. Everything in it that this version
+                    // understands is used, and nothing is written back: a save would stamp it
+                    // with this version and drop every field this version does not know.
+                    tracing::warn!(
+                        version = parsed.schema_version,
+                        "settings were written by a newer DAWcord; they are used but not changed until DAWcord is updated"
+                    );
+                    report.newer_schema = true;
+                    locked = Some(NEWER_SCHEMA.to_string());
+                    parsed.normalize();
+                    parsed
+                }
                 Ok(mut parsed) => {
                     migrate(&mut parsed, &mut report);
                     parsed.normalize();
@@ -63,10 +89,18 @@ impl SettingsStore {
                         "settings.unreadable-{}.json",
                         chrono::Local::now().format("%Y%m%d-%H%M%S")
                     ));
-                    let _ = fs::rename(&path, &quarantine);
-                    let quarantine_text = crate::paths::display(&quarantine);
-                    tracing::error!(%error, file = %quarantine_text, "settings could not be parsed; moved aside and using defaults");
-                    report.corrupt_file = Some(crate::paths::display(&quarantine));
+                    // Only once the file is safely aside may defaults take its place.
+                    match fs::rename(&path, &quarantine) {
+                        Ok(()) => {
+                            tracing::error!(%error, file = %crate::paths::display(&quarantine), "settings could not be parsed; moved aside and using defaults");
+                            report.corrupt_file = Some(crate::paths::display(&quarantine));
+                        }
+                        Err(reason) => {
+                            tracing::error!(%error, %reason, file = %crate::paths::display(&path), "settings could not be parsed and could not be moved aside; the file is left as it is and defaults are used for this session");
+                            report.read_only = true;
+                            locked = Some(FILE_LEFT_IN_PLACE.to_string());
+                        }
+                    }
                     Settings::default()
                 }
             },
@@ -88,6 +122,7 @@ impl SettingsStore {
         let store = Self {
             path,
             inner: Mutex::new(Arc::new(settings.clone())),
+            locked,
         };
         if report.created || report.corrupt_file.is_some() || report.migrated {
             if let Err(error) = store.save(&settings) {
@@ -107,6 +142,11 @@ impl SettingsStore {
 
     /// Applies a change, normalizes and saves it, then publishes the result.
     pub fn update(&self, change: impl FnOnce(&mut Settings)) -> Result<Arc<Settings>, String> {
+        // Some files must not be written: one from a newer DAWcord, or one that could not be
+        // moved aside. Nothing changes at all then, so the settings stay what the file holds.
+        if let Some(reason) = &self.locked {
+            return Err(reason.clone());
+        }
         let mut current = self
             .inner
             .lock()
@@ -258,6 +298,71 @@ mod tests {
         let (cleared, report) = SettingsStore::load(&paths);
         assert!(!report.migrated);
         assert!(cleared.get().presence.buttons.is_empty());
+        let _ = fs::remove_dir_all(&paths.data);
+    }
+
+    /// A file from a newer DAWcord keeps every value this version understands and is not
+    /// touched: a save would stamp it with this version and drop the fields it does not know.
+    #[test]
+    fn a_file_from_a_newer_dawcord_is_read_but_never_written() {
+        let paths = temp_paths("newer");
+        let newer = r#"{"schemaVersion":99,"general":{"theme":"light"},"presence":{"status":"Composing"},"account":{"signedIn":true}}"#;
+        fs::write(paths.settings_file(), newer).unwrap();
+
+        let (store, report) = SettingsStore::load(&paths);
+        assert!(report.newer_schema);
+        assert!(!report.migrated && !report.created);
+        assert_eq!(store.get().general.theme, crate::config::Theme::Light);
+        assert_eq!(store.get().presence.status, "Composing");
+        // Nothing is written back at load...
+        assert_eq!(fs::read_to_string(paths.settings_file()).unwrap(), newer);
+        // ...and nothing can be: a change is refused and the file stays as it was.
+        let error = store
+            .update(|settings| settings.presence.status = "Mixing".into())
+            .unwrap_err();
+        assert!(error.contains("newer DAWcord"), "{error}");
+        assert_eq!(store.get().presence.status, "Composing");
+        assert_eq!(fs::read_to_string(paths.settings_file()).unwrap(), newer);
+        let _ = fs::remove_dir_all(&paths.data);
+    }
+
+    /// When an unparseable file cannot be moved aside, it is left exactly as it is instead of
+    /// being overwritten with defaults a moment later.
+    #[test]
+    fn a_file_that_cannot_be_moved_aside_is_never_overwritten() {
+        use std::os::windows::fs::OpenOptionsExt;
+
+        let paths = temp_paths("stuck");
+        let broken = "{ this is not json";
+        fs::write(paths.settings_file(), broken).unwrap();
+        // Opened without the delete sharing a rename needs, so moving the file aside fails.
+        let held = fs::OpenOptions::new()
+            .read(true)
+            // FILE_SHARE_READ: readers may come, nothing that renames or writes.
+            .share_mode(1)
+            .open(paths.settings_file())
+            .unwrap();
+
+        let (store, report) = SettingsStore::load(&paths);
+        assert!(report.read_only);
+        assert!(report.corrupt_file.is_none());
+        assert_eq!(*store.get(), Settings::default());
+        assert_eq!(fs::read_to_string(paths.settings_file()).unwrap(), broken);
+        let quarantined = fs::read_dir(&paths.data).unwrap().any(|entry| {
+            entry
+                .unwrap()
+                .file_name()
+                .to_string_lossy()
+                .starts_with("settings.unreadable-")
+        });
+        assert!(!quarantined);
+
+        let error = store
+            .update(|settings| settings.presence.status = "Mixing".into())
+            .unwrap_err();
+        assert!(error.contains("left as it is"), "{error}");
+        assert_eq!(fs::read_to_string(paths.settings_file()).unwrap(), broken);
+        drop(held);
         let _ = fs::remove_dir_all(&paths.data);
     }
 }

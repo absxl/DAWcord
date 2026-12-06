@@ -17,6 +17,24 @@ release and in the update manifest, so the app shows the same notes as the websi
   command, three dependencies no line referenced (`regex`, `once_cell`, `thiserror`), unused
   types and fields, and helpers that were written two or three times now written once.
 
+### Fixed
+
+- Changing the Discord application from Settings no longer leaves a stray thread behind,
+  and neither does any other disconnect. The reader that listens to Discord now stops when
+  its pipe is let go; before, it kept polling a pipe it no longer owned for as long as
+  Discord kept that pipe open, one thread per disconnect.
+- The tray and the window no longer overwrite each other. A change made from the tray is
+  announced to the interface, so a page that was already open puts the new value on screen
+  instead of putting its own old value back with the next save.
+- A settings file written by a newer DAWcord is read but never written: every value this
+  version understands is used, nothing is saved, and changes are refused with a clear
+  message until DAWcord is updated. Before, an older version would have rewritten the file
+  down to its own format and dropped what it did not know.
+- A settings file that cannot be read is only set aside if moving it actually works. When
+  the file cannot be moved, it is left exactly as it is and nothing is saved this session,
+  instead of being overwritten with defaults a moment later.
+- A failed save from the tray is recorded in the log instead of vanishing.
+
 ### Removed
 
 - The website stops shipping what nothing asked for: 14 pictures no page ever requested, five

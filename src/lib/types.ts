@@ -199,6 +199,8 @@ export interface LoadReport {
   legacy: LegacyImport | null;
   migrated: boolean;
   readOnly: boolean;
+  /** The file was written by a newer DAWcord: it is read, never written, and nothing can be changed. */
+  newerSchema: boolean;
 }
 
 export interface Bootstrap {

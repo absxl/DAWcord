@@ -7,6 +7,7 @@
 use std::fs::{File, OpenOptions};
 use std::io::{self, Read, Write};
 use std::os::windows::io::AsRawHandle;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{Receiver, Sender};
 use std::sync::{Arc, Mutex};
 use std::thread::{self, JoinHandle};
@@ -57,7 +58,24 @@ pub enum OpenError {
 pub struct Pipe {
     /// Shared with the reader, which answers pings: every write takes this lock, so frames never interleave.
     writer: Arc<Mutex<File>>,
-    _reader: JoinHandle<()>,
+    /// Set when the pipe is dropped, so the reader stops instead of polling an abandoned pipe forever.
+    stopped: Arc<AtomicBool>,
+    /// Taken by `Drop`, which waits for the reader; a handle cannot be moved out of a reference.
+    reader: Option<JoinHandle<()>>,
+}
+
+impl Drop for Pipe {
+    /// Stops the reader, which leaves within one poll interval. Without this, every disconnect
+    /// — an application-id change, a refused handshake — left a thread polling a pipe it no
+    /// longer owned, for as long as Discord kept that pipe open.
+    fn drop(&mut self) {
+        self.stopped.store(true, Ordering::Relaxed);
+        // The reader waits on at most one poll or one pong write, and nothing holds the
+        // writer's lock once the manager has let go of the pipe.
+        if let Some(reader) = self.reader.take() {
+            let _ = reader.join();
+        }
+    }
 }
 
 impl Pipe {
@@ -107,13 +125,16 @@ fn handshake(file: File, client_id: &str) -> Result<(Pipe, Receiver<ReaderEvent>
 
         let (events, receiver) = std::sync::mpsc::channel();
         let ping_writer = writer.clone();
+        let stopped = Arc::new(AtomicBool::new(false));
+        let reader_stopped = stopped.clone();
         let thread = std::thread::Builder::new()
             .name("discord-ipc-reader".into())
-            .spawn(move || read_loop(&mut reader, &ping_writer, events))?;
+            .spawn(move || read_loop(&mut reader, &ping_writer, &reader_stopped, events))?;
         Ok((
             Pipe {
                 writer,
-                _reader: thread,
+                stopped,
+                reader: Some(thread),
             },
             receiver,
         ))
@@ -178,7 +199,12 @@ fn frame_waiting(reader: &File) -> io::Result<Option<usize>> {
     Ok((available as usize >= 8 + length).then_some(8 + length))
 }
 
-fn read_loop(reader: &mut File, writer: &Mutex<File>, events: Sender<ReaderEvent>) {
+fn read_loop(
+    reader: &mut File,
+    writer: &Mutex<File>,
+    stopped: &AtomicBool,
+    events: Sender<ReaderEvent>,
+) {
     loop {
         // A synchronous pipe handle serves one operation at a time. A read that waited here
         // would hold the handle and block the engine's writes on the same pipe forever, so the
@@ -186,6 +212,9 @@ fn read_loop(reader: &mut File, writer: &Mutex<File>, events: Sender<ReaderEvent
         match frame_waiting(reader) {
             Ok(Some(_)) => {}
             Ok(None) => {
+                if stopped.load(Ordering::Relaxed) {
+                    return;
+                }
                 thread::sleep(READ_POLL);
                 continue;
             }
@@ -223,7 +252,11 @@ fn read_loop(reader: &mut File, writer: &Mutex<File>, events: Sender<ReaderEvent
                 let mut writer = writer
                     .lock()
                     .unwrap_or_else(|poisoned| poisoned.into_inner());
-                if write_frame(&mut *writer, OP_PONG, &payload).is_err() {
+                if let Err(error) = write_frame(&mut *writer, OP_PONG, &payload) {
+                    // The manager learns of the death instead of finding out on its next write.
+                    let _ = events.send(ReaderEvent::Closed {
+                        reason: format!("cannot answer a ping: {error}"),
+                    });
                     return;
                 }
                 continue;
@@ -275,6 +308,8 @@ fn read_loop(reader: &mut File, writer: &Mutex<File>, events: Sender<ReaderEvent
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::os::windows::io::{FromRawHandle, RawHandle};
+    use windows::Win32::System::Pipes::CreatePipe;
 
     #[test]
     fn frames_round_trip() {
@@ -294,5 +329,47 @@ mod tests {
         header.extend_from_slice(&OP_FRAME.to_le_bytes());
         header.extend_from_slice(&u32::MAX.to_le_bytes());
         assert!(read_frame(&mut io::Cursor::new(header)).is_err());
+    }
+
+    /// An anonymous pipe nobody writes to, as its two `File` ends. The reader polls the read end
+    /// the way it polls Discord's pipe; the write end stays alive so that nothing reports a
+    /// closed pipe behind the reader's back.
+    fn quiet_pipe() -> (File, File) {
+        let mut read = HANDLE::default();
+        let mut write = HANDLE::default();
+        // SAFETY: two valid out-pointers, and both handles are wrapped below, each exactly once.
+        unsafe {
+            CreatePipe(&mut read, &mut write, None, 0).expect("a local pipe for the test");
+            (
+                File::from_raw_handle(read.0 as RawHandle),
+                File::from_raw_handle(write.0 as RawHandle),
+            )
+        }
+    }
+
+    /// Letting a pipe go must take its reader with it. Every disconnect used to leave the reader
+    /// thread polling a pipe it no longer owned, for as long as Discord kept that pipe open.
+    /// The thread owns one share of the stop flag, so after the drop only this test's may remain.
+    #[test]
+    fn a_dropped_pipe_stops_its_reader() {
+        let (mut read_end, _write_end) = quiet_pipe();
+        let (events, _receiver) = std::sync::mpsc::channel();
+        let writer = Arc::new(Mutex::new(read_end.try_clone().unwrap()));
+        let stopped = Arc::new(AtomicBool::new(false));
+        let reader = {
+            let writer = writer.clone();
+            let stopped = stopped.clone();
+            thread::spawn(move || read_loop(&mut read_end, &writer, &stopped, events))
+        };
+        assert_eq!(Arc::strong_count(&stopped), 2, "the reader and this test");
+
+        let pipe = Pipe {
+            writer,
+            stopped: stopped.clone(),
+            reader: Some(reader),
+        };
+        drop(pipe);
+
+        assert_eq!(Arc::strong_count(&stopped), 1, "the reader is gone");
     }
 }

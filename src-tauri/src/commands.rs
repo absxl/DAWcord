@@ -6,7 +6,7 @@
 use std::path::Path;
 
 use serde::Serialize;
-use tauri::{AppHandle, Manager, State};
+use tauri::{AppHandle, Emitter, Manager, State};
 use tauri_plugin_dialog::DialogExt;
 use tauri_plugin_opener::OpenerExt;
 
@@ -113,20 +113,41 @@ pub fn patch(app: &AppHandle, change: impl FnOnce(&mut Settings)) -> Result<Sett
 }
 
 pub fn set_transport_mode(app: &AppHandle, mode: TransportMode) {
-    let _ = patch(app, |settings| settings.presence.transport = mode);
+    from_the_tray(
+        app,
+        patch(app, |settings| settings.presence.transport = mode),
+    );
 }
 
 pub fn set_status(app: &AppHandle, status: &str) {
-    if let Err(error) = patch(app, |settings| {
-        settings.presence.status = status.to_string()
-    }) {
-        tracing::warn!("cannot change the status: {error}");
-    }
+    from_the_tray(
+        app,
+        patch(app, |settings| {
+            settings.presence.status = status.to_string()
+        }),
+    );
 }
 
 pub fn toggle_presence(app: &AppHandle) {
     let enabled = app.state::<App>().settings.get().presence.enabled;
-    let _ = patch(app, |settings| settings.presence.enabled = !enabled);
+    from_the_tray(
+        app,
+        patch(app, |settings| settings.presence.enabled = !enabled),
+    );
+}
+
+/// The tray changes settings behind the interface's back, so it tells the interface what was
+/// saved: a page that later sends its own section would otherwise put an old value back. The
+/// tray cannot show a failed save, so that goes to the log instead of being dropped.
+fn from_the_tray(app: &AppHandle, saved: Result<Settings, String>) {
+    match saved {
+        Ok(settings) => {
+            if let Err(error) = app.emit("settings", &settings) {
+                tracing::warn!("cannot tell the interface about a settings change: {error}");
+            }
+        }
+        Err(error) => tracing::warn!("cannot change the settings from the tray: {error}"),
+    }
 }
 
 /// Opens an http(s) URL in the default browser. Anything else is refused.
