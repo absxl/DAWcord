@@ -204,6 +204,9 @@ pub struct ImportReport {
 const BACKUP_KIND: &str = "dawcord-stats-backup";
 /// A safeguard, not a real limit: about a lifetime of sessions at one per minute.
 const MAX_IMPORT_SESSIONS: usize = 1_000_000;
+/// Real DAW and project names come from window titles, which are far shorter. A backup may say
+/// whatever it likes; anything longer is clipped, so one imported row cannot bloat the database.
+const MAX_IMPORT_TEXT_CHARS: usize = 512;
 
 pub struct StatsDb {
     conn: Mutex<Connection>,
@@ -214,6 +217,8 @@ impl StatsDb {
         let conn = Connection::open(path)?;
         conn.busy_timeout(std::time::Duration::from_secs(3))?;
         conn.pragma_update(None, "journal_mode", "WAL")?;
+        // Clearing the statistics overwrites the freed pages, so the data is really gone.
+        conn.pragma_update(None, "secure_delete", "ON")?;
         conn.execute_batch(SCHEMA)?;
         Ok(Self {
             conn: Mutex::new(conn),
@@ -256,10 +261,15 @@ impl StatsDb {
     }
 
     pub fn clear(&self) -> rusqlite::Result<()> {
-        self.conn
+        let conn = self
+            .conn
             .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner())
-            .execute("DELETE FROM sessions", [])?;
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        conn.execute("DELETE FROM sessions", [])?;
+        // secure_delete (set when the database opens) wrote zeros over the freed pages, and the
+        // WAL is truncated so no old frames survive beside the database. Together, "clear"
+        // means cleared.
+        conn.execute_batch("PRAGMA wal_checkpoint(TRUNCATE);")?;
         Ok(())
     }
 
@@ -547,16 +557,23 @@ impl StatsDb {
                 continue;
             }
             let active = session.active_seconds.clamp(0, whole);
+            let daw: String = session
+                .daw
+                .trim()
+                .chars()
+                .take(MAX_IMPORT_TEXT_CHARS)
+                .collect();
+            let project: String = session
+                .project
+                .trim()
+                .chars()
+                .take(MAX_IMPORT_TEXT_CHARS)
+                .collect();
             let already = tx
                 .query_row(
                     "SELECT 1 FROM sessions WHERE started_at = ?1 AND ended_at = ?2
                      AND daw = ?3 AND project = ?4 LIMIT 1",
-                    params![
-                        session.started_at,
-                        session.ended_at,
-                        session.daw,
-                        session.project
-                    ],
+                    params![session.started_at, session.ended_at, daw, project],
                     |row| row.get::<_, i64>(0),
                 )
                 .is_ok();
@@ -567,13 +584,7 @@ impl StatsDb {
             tx.execute(
                 "INSERT INTO sessions (started_at, ended_at, daw, project, active_seconds)
                  VALUES (?1, ?2, ?3, ?4, ?5)",
-                params![
-                    session.started_at,
-                    session.ended_at,
-                    session.daw.trim(),
-                    session.project.trim(),
-                    active
-                ],
+                params![session.started_at, session.ended_at, daw, project, active],
             )
             .map_err(|error| error.to_string())?;
             report.imported += 1;
@@ -676,10 +687,17 @@ fn escape_like(text: &str) -> String {
 }
 
 fn csv(value: &str) -> String {
-    if value.contains([',', '"', '\n', '\r']) {
-        format!("\"{}\"", value.replace('"', "\"\""))
+    // A spreadsheet runs a cell that starts with =, +, - or @ as a formula, and project names
+    // come from window titles, so a leading apostrophe keeps every text field text.
+    let guarded = if value.starts_with(['=', '+', '-', '@', '\t']) {
+        format!("'{value}")
     } else {
         value.to_string()
+    };
+    if guarded.contains([',', '"', '\n', '\r']) {
+        format!("\"{}\"", guarded.replace('"', "\"\""))
+    } else {
+        guarded
     }
 }
 
@@ -1014,6 +1032,53 @@ mod tests {
         assert!(csv.contains("FL Studio"));
         assert!(csv.contains("\"Say \"\"hi\"\", ok\""));
         assert!(csv.ends_with("3600,0\r\n"));
+    }
+
+    /// A spreadsheet runs a cell that starts with =, +, - or @ as a formula, and project names
+    /// come from window titles, so the export keeps every text field text.
+    #[test]
+    fn csv_keeps_formula_looking_names_as_text() {
+        for (name, expected) in [
+            ("=SUM(A1:A9)", "'=SUM(A1:A9)"),
+            ("+total", "'+total"),
+            ("-overs", "'-overs"),
+            ("@everyone", "'@everyone"),
+            ("plain name", "plain name"),
+        ] {
+            let db = StatsDb::open_memory().unwrap();
+            let id = db.begin(noon(0, 8), "FL Studio", name).unwrap();
+            db.touch(id, noon(0, 9), 0).unwrap();
+            let csv = db.export_csv(1).unwrap();
+            assert!(csv.contains(expected), "{name}: {csv}");
+        }
+    }
+
+    /// One imported row cannot bloat the database with a huge name: real names come from
+    /// window titles, and anything far longer than those is clipped.
+    #[test]
+    fn an_import_clips_absurdly_long_names() {
+        let db = StatsDb::open_memory().unwrap();
+        let long_project = "x".repeat(100_000);
+        let long_daw = "y".repeat(100_000);
+        let backup = format!(
+            r#"{{"app":"DAWcord","kind":"dawcord-stats-backup","version":1,"exportedAt":1,"sessions":[{{"startedAt":1000,"endedAt":2000,"daw":"{long_daw}","project":"{long_project}","activeSeconds":500}}]}}"#
+        );
+        let report = db.import_json(&backup).unwrap();
+        assert_eq!(
+            report,
+            ImportReport {
+                imported: 1,
+                skipped: 0
+            }
+        );
+        let sessions = db
+            .sessions(&SessionsQuery {
+                sort: "oldest".into(),
+                ..SessionsQuery::default()
+            })
+            .unwrap();
+        assert_eq!(sessions.rows[0].project.len(), 512);
+        assert_eq!(sessions.rows[0].daw.len(), 512);
     }
 
     #[test]

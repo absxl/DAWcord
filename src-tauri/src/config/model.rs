@@ -350,6 +350,10 @@ impl Settings {
         if self.discord.client_id.is_empty() {
             self.discord.client_id = DEFAULT_DISCORD_CLIENT_ID.to_string();
         }
+        // Only the DAWs this build knows can carry artwork, which bounds the map for free.
+        self.discord
+            .assets
+            .retain(|daw, _| daw::registry().iter().any(|def| def.id == daw.as_str()));
         for key in &mut self.discord.assets.values_mut() {
             truncate(key, 64);
         }

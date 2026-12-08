@@ -220,6 +220,9 @@ fn reset_settings_to_defaults(app: &AppHandle) -> Result<Settings, String> {
 
 /// What every statistics command answers when the database is off.
 const STATS_OFF: &str = "statistics are off";
+/// A whole backup file is read into memory, so a pick is refused before it is read. The biggest
+/// real backup, a lifetime of sessions, stays far below this.
+const MAX_IMPORT_BYTES: u64 = 64 * 1024 * 1024;
 
 fn export_stats_to_file(
     app: &AppHandle,
@@ -277,6 +280,17 @@ pub async fn import_stats(app: AppHandle) -> Result<Option<crate::stats::ImportR
     else {
         return Ok(None);
     };
+    // The file is read whole, so its size is checked before anything is read into memory.
+    let size = std::fs::metadata(&path)
+        .map_err(|error| format!("{}: {error}", path.display()))?
+        .len();
+    if size > MAX_IMPORT_BYTES {
+        return Err(format!(
+            "that backup is {} MB; a statistics backup is at most {} MB",
+            size / (1024 * 1024),
+            MAX_IMPORT_BYTES / (1024 * 1024)
+        ));
+    }
     let contents =
         std::fs::read_to_string(&path).map_err(|error| format!("{}: {error}", path.display()))?;
 

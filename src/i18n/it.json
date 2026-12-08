@@ -236,7 +236,7 @@
   "settings.logFolderHint": "Ruota a 1 MB, cinque file conservati.",
   "settings.openFolder": "Apri cartella",
   "settings.logLevel": "Dettaglio log",
-  "settings.logLevelHint": "Debug registra ogni passo del rilevamento.",
+  "settings.logLevelHint": "Debug registra il tempo di ogni ciclo del motore.",
   "settings.level.error": "Solo errori",
   "settings.level.warn": "Avvisi",
   "settings.level.info": "Standard",

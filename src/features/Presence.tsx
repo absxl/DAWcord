@@ -43,7 +43,7 @@ export function PresencePage() {
             id={id}
             className="input input--mono"
             value={value}
-            maxLength={160}
+            maxLength={MAX_TEMPLATE_CHARS}
             aria-describedby={`${id}-count`}
             onFocus={() => setLastTemplate(id)}
             onCommit={(next) => commit({ [key]: next } as PresencePatch)}

@@ -236,7 +236,7 @@
   "settings.logFolderHint": "Rotates at 1 MB, five files kept.",
   "settings.openFolder": "Open folder",
   "settings.logLevel": "Log detail",
-  "settings.logLevelHint": "Debug records every detection step.",
+  "settings.logLevelHint": "Debug records a timing for each engine tick.",
   "settings.level.error": "Errors only",
   "settings.level.warn": "Warnings",
   "settings.level.info": "Standard",

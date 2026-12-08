@@ -34,6 +34,18 @@ release and in the update manifest, so the app shows the same notes as the websi
   the file cannot be moved, it is left exactly as it is and nothing is saved this session,
   instead of being overwritten with defaults a moment later.
 - A failed save from the tray is recorded in the log instead of vanishing.
+- Importing a statistics backup is refused before the file is read when it is larger than
+  64 MB, and a row with an absurdly long DAW or project name is clipped to what a window
+  title could hold, so one row cannot bloat the database.
+- A CSV export keeps formula-looking names as text: a spreadsheet runs a cell that starts
+  with `=`, `+`, `-` or `@` as a formula, and project names come from window titles.
+- Clearing the statistics now really clears them: the freed pages are overwritten with
+  zeros and the database's journal is emptied, instead of leaving the sessions recoverable
+  from the file.
+- Artwork keys are kept only for the DAWs this build knows, and the template fields stop at
+  the same length the engine keeps, instead of accepting more and cutting in silence.
+- The log-detail hint no longer claims that Debug records every detection step; it records
+  a timing for each engine tick.
 
 ### Removed
 
