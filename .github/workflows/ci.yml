@@ -31,10 +31,12 @@ jobs:
       - name: Tests
         run: cargo test --manifest-path src-tauri/Cargo.toml
       # Known advisories in the dependencies, from the RustSec database. Fails the job on any.
+      # The crate, its lockfile and its audit.toml live in src-tauri.
       - name: Security advisories
         uses: rustsec/audit-check@69366f33c96575abad1ee0dba8212993eecbe998 # v2
         with:
           token: ${{ github.token }}
+          working-directory: src-tauri
 
   web:
     name: Frontend
