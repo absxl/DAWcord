@@ -1,0 +1,21 @@
+# Read by `cargo audit` (and by CI's rustsec/audit-check). Entries here are not vulnerabilities:
+# each is an unmaintained or unsound warning with no fixed upgrade, ignored on purpose and with
+# its reason. Vulnerabilities are never ignored; they are fixed.
+[advisories]
+ignore = [
+    # RUSTSEC-2026-0543: chrono is unmaintained. Used for time-zone day and hour splitting in the
+    # statistics; replacing it is its own task, and there is no fixed upgrade to move to.
+    "RUSTSEC-2026-0543",
+    # RUSTSEC-2024-0370: proc-macro-error is unmaintained. Transitive, build-time only, pulled in
+    # by a dependency's derive; no fixed upgrade exists.
+    "RUSTSEC-2024-0370",
+    # RUSTSEC-2026-0370/0371/0372: zvariant, zbus_names and zvariant_derive are unmaintained.
+    # Part of the Linux D-Bus stack in Tauri's dependency tree; they are not compiled on
+    # Windows, where DAWcord runs, and no fixed upgrade exists.
+    "RUSTSEC-2026-0370",
+    "RUSTSEC-2026-0371",
+    "RUSTSEC-2026-0372",
+    # RUSTSEC-2024-0429: unsound Iterator impls in glib. Also Linux-only (GTK), never compiled
+    # on Windows, and unsoundness only, not a vulnerability.
+    "RUSTSEC-2024-0429",
+]
