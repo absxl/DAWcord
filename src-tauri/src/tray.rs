@@ -224,17 +224,21 @@ pub fn sync(app: &AppHandle, snapshot: &Snapshot) {
     let light = taskbar::is_light();
     let tooltip = tooltip(snapshot);
 
+    // The first sync has nothing to compare with, so it starts from values that cannot match
+    // and sets the icon, the tooltip and every tick to what the engine really shows. Seeding
+    // them with the current values instead left a white glyph on a light taskbar, and a bare
+    // tooltip, until the first change of mood.
     let mut shown = tray.shown.take().unwrap_or(Shown {
-        mood,
-        light_taskbar: light,
-        tooltip: tooltip.clone(),
-        playing: mode == TransportMode::Playing,
-        idle: mode == TransportMode::Idle,
-        auto: mode == TransportMode::Auto,
-        auto_enabled: auto_usable,
-        activity,
-        statuses: status_list.clone(),
-        current: current.clone(),
+        mood: Mood::Off,
+        light_taskbar: !light,
+        tooltip: String::new(),
+        playing: false,
+        idle: false,
+        auto: false,
+        auto_enabled: !auto_usable,
+        activity: !activity,
+        statuses: Vec::new(),
+        current: String::new(),
     });
 
     if shown.mood != mood || shown.light_taskbar != light {

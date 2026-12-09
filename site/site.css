@@ -1492,6 +1492,19 @@ h4 {
   flex-shrink: 0;
   box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.14);
 }
+/* One per accent, so the page carries no inline style and the policy keeps `unsafe-inline` out. */
+.swatch__dot--fl_studio {
+  background: #ff7e1b;
+}
+.swatch__dot--ableton {
+  background: #f4bc41;
+}
+.swatch__dot--pro_tools {
+  background: #578aae;
+}
+.swatch__dot--dawcord {
+  background: #8834f5;
+}
 
 .mode-grid {
   display: grid;

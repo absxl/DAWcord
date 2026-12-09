@@ -22,13 +22,13 @@ jobs:
       BUNDLE: src-tauri/target/release/bundle/nsis
 
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
           cache: npm
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: Swatinem/rust-cache@v2
+      - uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
         with:
           workspaces: src-tauri
 
@@ -36,7 +36,11 @@ jobs:
         shell: bash
         run: node scripts/release.mjs check "$GITHUB_REF_NAME"
 
-      - run: npm ci
+      # The frontend is built before the signing key exists in the environment: everything from
+      # npm runs without it. The tauri build then skips its own frontend step, so no dependency
+      # ever runs with the key around.
+      - name: Build the frontend
+        run: npm ci && npm run build
 
       - name: Build, sign and bundle
         shell: bash
@@ -44,7 +48,7 @@ jobs:
           # Both are repository secrets.
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
-        run: npm run tauri build
+        run: npm run tauri build -- --config '{"build":{"beforeBuildCommand":""}}'
 
       - name: Collect the files to publish
         shell: bash
@@ -67,7 +71,7 @@ jobs:
           TAG: ${{ github.ref_name }}
         run: |
           version="${TAG#v}"
-          # A version with a pre-release part, such as 2.1.0-beta.1, only reaches the Beta channel.
+          # A version with a pre-release part, such as 2.2.0-beta.1, only reaches the Beta channel.
           options=()
           if [[ "$version" == *-* ]]; then options+=(--prerelease); fi
           gh release create "$TAG" \

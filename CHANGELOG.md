@@ -9,13 +9,15 @@ release and in the update manifest, so the app shows the same notes as the websi
 
 ## [Unreleased]
 
-## [2.2.0] - 2026-12-05
+## [2.2.0-beta.1] - 2026-12-09
 
 ### Changed
 
-- Nothing you can see. This version cleans under the hood: the unreachable `update_stats`
-  command, three dependencies no line referenced (`regex`, `once_cell`, `thiserror`), unused
-  types and fields, and helpers that were written two or three times now written once.
+- A large cleanup under the hood: the unreachable `update_stats` command, three dependencies
+  no line referenced (`regex`, `once_cell`, `thiserror`), unused types and fields, and helpers
+  that were written two or three times now written once.
+- CI now checks the dependencies of both halves against known security advisories (RustSec for
+  the core, npm for the interface), and the GitHub actions run pinned to exact commits.
 
 ### Fixed
 
@@ -46,6 +48,23 @@ release and in the update manifest, so the app shows the same notes as the websi
   the same length the engine keeps, instead of accepting more and cutting in silence.
 - The log-detail hint no longer claims that Debug records every detection step; it records
   a timing for each engine tick.
+- The app opens only `https` links, plain `http` included: every address it opens was https
+  already, and so are the links in the release notes.
+- DAWcord starts even when no log file can be opened anywhere: it tries the temporary folder
+  next and, failing that, runs without a log. The About page and the log commands follow the
+  file wherever it is.
+- The window and file dialogs behind exporting, importing and saving the share card run on a
+  worker thread, so they can no longer hold up anything else the app is doing.
+- The tray icon starts on the right glyph for the taskbar in front of it: on a light taskbar
+  it no longer begins with a white icon until the first change.
+
+### Security
+
+- The website sends a strict Content-Security-Policy (nothing third-party loads, so nothing
+  changes for visitors), with HSTS, `X-Frame-Options: DENY` and a permissions policy beside
+  it. The app's own interface gains the same policy's hard parts: `object-src`, `base-uri`
+  and `form-action` are all refused.
+- The update installer is signed in a build step where no website or interface code runs.
 
 ### Removed
 

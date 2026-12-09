@@ -17,7 +17,8 @@ const FILES_KEPT: usize = 5;
 const LOG_NAME: &str = "dawcord.log";
 
 struct State {
-    file: fs::File,
+    /// None when no file could be opened anywhere: records are dropped then, and the app runs on.
+    file: Option<fs::File>,
     written: u64,
 }
 
@@ -40,10 +41,37 @@ impl RotatingFile {
             max_bytes,
             keep,
             state: Mutex::new(State {
-                file,
+                file: Some(file),
                 written: if written >= max_bytes { 0 } else { written },
             }),
         })
+    }
+
+    /// A log with no file behind it, for when none could be opened anywhere: it keeps nothing,
+    /// so that a DAWcord that cannot log still runs.
+    fn without_file(path: PathBuf, max_bytes: u64, keep: usize) -> Self {
+        Self {
+            path,
+            max_bytes,
+            keep,
+            state: Mutex::new(State {
+                file: None,
+                written: 0,
+            }),
+        }
+    }
+
+    /// Where the log lives, which may not be the folder that was asked for.
+    pub fn path(&self) -> &Path {
+        &self.path
+    }
+
+    /// The folder the log file sits in, for commands that open or read it.
+    pub fn dir(&self) -> PathBuf {
+        self.path
+            .parent()
+            .map(Path::to_path_buf)
+            .unwrap_or_else(|| self.path.clone())
     }
 }
 
@@ -70,25 +98,34 @@ impl RotatingFile {
             .state
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner());
-        if state.written + buf.len() as u64 > self.max_bytes {
+        // Both fields at once, so neither borrow holds the other back.
+        let State { file, written } = &mut *state;
+        let Some(file) = file.as_mut() else {
+            // Nowhere to write: the record is dropped and the app runs on.
+            return Ok(());
+        };
+        if *written + buf.len() as u64 > self.max_bytes {
             rotate(&self.path, self.keep)?;
-            state.file = OpenOptions::new()
+            *file = OpenOptions::new()
                 .create(true)
                 .append(true)
                 .open(&self.path)?;
-            state.written = 0;
+            *written = 0;
         }
-        state.file.write_all(buf)?;
-        state.written += buf.len() as u64;
+        file.write_all(buf)?;
+        *written += buf.len() as u64;
         Ok(())
     }
 
     pub fn flush(&self) -> io::Result<()> {
-        self.state
+        let mut state = self
+            .state
             .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner())
-            .file
-            .flush()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        if let Some(file) = state.file.as_mut() {
+            file.flush()?;
+        }
+        Ok(())
     }
 }
 
@@ -125,14 +162,21 @@ impl RotatingFile {
         for index in 1..self.keep {
             let _ = fs::remove_file(rotated(&self.path, index));
         }
+        if state.file.is_none() {
+            // No file to clear and nothing to reopen.
+            state.written = 0;
+            return Ok(());
+        }
         let aside = self.path.with_extension("cleared");
         let _ = fs::remove_file(&aside);
         fs::rename(&self.path, &aside)?;
         // From here on every record goes to a new, empty file.
-        state.file = OpenOptions::new()
-            .create(true)
-            .append(true)
-            .open(&self.path)?;
+        state.file = Some(
+            OpenOptions::new()
+                .create(true)
+                .append(true)
+                .open(&self.path)?,
+        );
         state.written = 0;
         // The old file stayed open until the line above replaced it.
         let _ = fs::remove_file(&aside);
@@ -171,14 +215,39 @@ impl Write for Writer {
 }
 
 /// Sets up global tracing and returns the log file plus a handle that changes the level at runtime.
+///
+/// Nowhere to log is not a reason to quit: if the log folder cannot be opened, the temporary
+/// folder is tried, and if that fails too the log exists but keeps nothing, so DAWcord starts
+/// anyway and works without a record of it.
 pub fn init(
     logs_dir: &Path,
     level: LogLevel,
 ) -> (Arc<RotatingFile>, Box<dyn Fn(LogLevel) + Send + Sync>) {
-    let file = Arc::new(
-        RotatingFile::new(logs_dir.join(LOG_NAME), MAX_FILE_BYTES, FILES_KEPT)
-            .expect("cannot open the log file"),
-    );
+    let wanted = logs_dir.join(LOG_NAME);
+    let file = match RotatingFile::new(logs_dir.join(LOG_NAME), MAX_FILE_BYTES, FILES_KEPT) {
+        Ok(file) => file,
+        Err(error) => {
+            let fallback_dir = std::env::temp_dir().join("DAWcord");
+            let opened = fs::create_dir_all(&fallback_dir)
+                .ok()
+                .and_then(|()| {
+                    RotatingFile::new(fallback_dir.join(LOG_NAME), MAX_FILE_BYTES, FILES_KEPT).ok()
+                })
+                .unwrap_or_else(|| {
+                    RotatingFile::without_file(wanted.clone(), MAX_FILE_BYTES, FILES_KEPT)
+                });
+            if opened.path() == wanted.as_path() {
+                eprintln!("DAWcord cannot open a log file anywhere; running without one ({error})");
+            } else {
+                eprintln!(
+                    "DAWcord cannot open its log folder ({error}); logging to {} instead",
+                    opened.path().display()
+                );
+            }
+            opened
+        }
+    };
+    let file = Arc::new(file);
     let initial =
         EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new(filter_for(level)));
     let (filter, handle) = reload::Layer::new(initial);

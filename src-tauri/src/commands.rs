@@ -150,10 +150,12 @@ fn from_the_tray(app: &AppHandle, saved: Result<Settings, String>) {
     }
 }
 
-/// Opens an http(s) URL in the default browser. Anything else is refused.
+/// Opens an https URL in the default browser. Anything else is refused, plain http included:
+/// every address the app opens is https, and so are the links in its release notes. (A button
+/// may still carry an http address; Discord shows those, the app never opens them.)
 pub fn open_url(app: &AppHandle, url: &str) {
-    if !links::is_web_url(url) {
-        tracing::warn!("refusing to open a non-http URL: {url}");
+    if !url.starts_with("https://") {
+        tracing::warn!("refusing to open a non-https URL: {url}");
         return;
     }
     if let Err(error) = app.opener().open_url(url, None::<&str>) {
@@ -169,7 +171,10 @@ fn open_path(app: &AppHandle, path: &Path) {
 
 pub fn open_logs(app: &AppHandle) {
     let state = app.state::<App>();
-    open_path(app, &state.paths.logs);
+    // Where the log really is: if the log folder could not be opened at start, the file lives
+    // in the temporary folder instead.
+    let dir = state.log.dir();
+    open_path(app, &dir);
 }
 
 fn try_add_custom_status(app: &AppHandle, name: String) -> Result<Settings, String> {
@@ -268,6 +273,14 @@ fn export_stats_to_file(
 /// never runs on the main thread.
 #[tauri::command]
 pub async fn import_stats(app: AppHandle) -> Result<Option<crate::stats::ImportReport>, String> {
+    // The blocking dialog and the whole-file read run on a pool thread, not on the runtime's
+    // workers, so nothing that answers the interface ever waits on either.
+    tokio::task::spawn_blocking(move || import_stats_blocking(app))
+        .await
+        .map_err(|error| format!("the import did not finish: {error}"))?
+}
+
+fn import_stats_blocking(app: AppHandle) -> Result<Option<crate::stats::ImportReport>, String> {
     let picked = app
         .dialog()
         .file()
@@ -432,7 +445,7 @@ pub fn get_bootstrap(state: State<'_, App>) -> Bootstrap {
         app: AppInfo {
             version: env!("CARGO_PKG_VERSION"),
             data_dir: state.paths.data.to_string_lossy().into_owned(),
-            log_dir: state.paths.logs.to_string_lossy().into_owned(),
+            log_dir: state.log.dir().to_string_lossy().into_owned(),
             portable: state.portable,
             hotkey_error: state
                 .hotkey_error
@@ -589,7 +602,8 @@ pub fn open_logs_folder(app: AppHandle) {
 
 #[tauri::command]
 pub fn get_log_tail(state: State<'_, App>, lines: usize) -> Vec<String> {
-    logging::tail(&state.paths.logs, lines.clamp(10, 2_000))
+    let dir = state.log.dir();
+    logging::tail(&dir, lines.clamp(10, 2_000))
 }
 
 #[tauri::command]
@@ -637,6 +651,16 @@ pub async fn save_image(
     file_name: String,
     data_url: String,
 ) -> Result<Option<String>, String> {
+    tokio::task::spawn_blocking(move || save_image_blocking(app, file_name, data_url))
+        .await
+        .map_err(|error| format!("the image was not saved: {error}"))?
+}
+
+fn save_image_blocking(
+    app: AppHandle,
+    file_name: String,
+    data_url: String,
+) -> Result<Option<String>, String> {
     use base64::Engine;
 
     let (_, payload) = data_url
@@ -677,6 +701,12 @@ pub struct PickedImage {
 /// must not run on the main thread.
 #[tauri::command]
 pub async fn pick_image(app: AppHandle) -> Result<Option<PickedImage>, String> {
+    tokio::task::spawn_blocking(move || pick_image_blocking(app))
+        .await
+        .map_err(|error| format!("the picture was not read: {error}"))?
+}
+
+fn pick_image_blocking(app: AppHandle) -> Result<Option<PickedImage>, String> {
     let picked = app
         .dialog()
         .file()
@@ -750,7 +780,9 @@ pub async fn export_stats(
     format: String,
     range_days: u32,
 ) -> Result<Option<String>, String> {
-    export_stats_to_file(&app, &format, range_days)
+    tokio::task::spawn_blocking(move || export_stats_to_file(&app, &format, range_days))
+        .await
+        .map_err(|error| format!("the export did not finish: {error}"))?
 }
 
 #[tauri::command]

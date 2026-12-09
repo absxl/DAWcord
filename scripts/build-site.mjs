@@ -51,7 +51,8 @@ for (const [from, to] of PICTURES) copy(from, to);
 copy("docs/brand/dawcord-mark.svg", "img/dawcord-mark.svg");
 copy("docs/brand/dawcord-icon.svg", "img/dawcord-icon.svg");
 
-// Cloudflare Workers reads these like Pages would.
+// Cloudflare Workers reads these like Pages would. The page loads nothing from third parties,
+// so the policy may refuse every source but its own.
 const text = (name, content) => {
   fs.writeFileSync(path.join(site, name), content);
   copies.push(name);
@@ -59,8 +60,12 @@ const text = (name, content) => {
 text(
   "_headers",
   `/*
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
+  X-Frame-Options: DENY
+  Strict-Transport-Security: max-age=31536000
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
 /fonts/*
   Cache-Control: public, max-age=31536000, immutable
 /img/*
