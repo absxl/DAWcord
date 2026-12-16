@@ -204,6 +204,15 @@ impl Default for Discord {
     }
 }
 
+impl Discord {
+    /// Whether the card comes from DAWcord's own application. Its registered name is "FL
+    /// Studio", so only for it does DAWcord name each activity after the DAW in use; an
+    /// application of the user's own keeps the name it was registered with.
+    pub fn own_application(&self) -> bool {
+        self.client_id == DEFAULT_DISCORD_CLIENT_ID
+    }
+}
+
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct DawSettings {

@@ -838,6 +838,11 @@ kbd {
   object-fit: contain;
 }
 
+.dc__name {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
 .dc__details {
   font-weight: 600;
   overflow-wrap: anywhere;

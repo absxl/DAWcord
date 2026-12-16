@@ -9,6 +9,10 @@ use crate::daw::DetectedDaw;
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Activity {
+    /// The title line above everything else. Discord shows the application's own name there;
+    /// a `name` in the payload replaces it, so for DAWcord's application this is the DAW in
+    /// use. Empty means keep the application's name, which is what an own application wants.
+    pub name: String,
     pub details: String,
     pub state: String,
     /// Unix time in seconds at which the elapsed timer starts. Absent when no timer is shown.
@@ -147,6 +151,11 @@ fn text_field(text: &str) -> Option<String> {
 /// in it is text Discord has been seen to refuse.
 pub fn to_wire(activity: &Activity) -> Value {
     let mut value = serde_json::json!({ "type": 0 });
+    // The title line, carried by the activity itself since Discord takes a `name` from the
+    // payload. Empty leaves the application's registered name standing.
+    if !activity.name.is_empty() {
+        value["name"] = Value::String(activity.name.clone());
+    }
     for (field, text) in [("details", &activity.details), ("state", &activity.state)] {
         if let Some(text) = text_field(text) {
             value[field] = Value::String(text);
@@ -219,6 +228,11 @@ pub fn build(input: &PresenceInput<'_>) -> Activity {
     };
 
     Activity {
+        name: if input.settings.discord.own_application() {
+            input.daw.def.name.to_string()
+        } else {
+            String::new()
+        },
         details: truncate(
             &render(&presence.details_template, &context),
             MAX_TEMPLATE_CHARS,
@@ -269,6 +283,7 @@ mod tests {
     fn defaults_reproduce_the_original_apps_presence() {
         let settings = Settings::default();
         let activity = build(&input(&settings, &daw(), true));
+        assert_eq!(activity.name, "FL Studio");
         assert_eq!(activity.details, "geradaso.flp");
         assert_eq!(activity.state, "Mixing");
         assert_eq!(activity.start, Some(9_000));
@@ -279,6 +294,33 @@ mod tests {
         // The only default button leads to the project's website.
         assert_eq!(activity.buttons.len(), 1);
         assert_eq!(activity.buttons[0].url, crate::links::WEBSITE);
+    }
+
+    /// The title line: DAWcord's own application names the card after the DAW in use, where
+    /// before it stayed "FL Studio" whatever was running. An application of the user's own
+    /// keeps its registered name, which is what it was brought in for.
+    #[test]
+    fn the_title_names_the_daw_on_dawcords_own_application() {
+        let settings = Settings::default();
+        assert_eq!(build(&input(&settings, &daw(), true)).name, "FL Studio");
+        assert_eq!(
+            to_wire(&build(&input(&settings, &daw(), true)))["name"],
+            "FL Studio"
+        );
+        assert_eq!(
+            build(&input(&settings, &daw(), false)).name,
+            "FL Studio",
+            "the idle card carries the name too"
+        );
+
+        let mut own = Settings::default();
+        own.discord.client_id = "123456789012345678".into();
+        let activity = build(&input(&own, &daw(), true));
+        assert_eq!(activity.name, "", "an own application keeps its own name");
+        assert!(
+            to_wire(&activity).get("name").is_none(),
+            "so nothing is sent that would replace it"
+        );
     }
 
     #[test]

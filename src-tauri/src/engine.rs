@@ -593,7 +593,7 @@ impl Engine {
 /// image override, then the DAW's own asset. The key overrides name pictures inside the
 /// user's own application: DAWcord's artwork is fixed, so they are not sent to it.
 fn large_image(settings: &Settings, daw: &DetectedDaw) -> String {
-    let own_application = settings.discord.client_id == crate::config::DEFAULT_DISCORD_CLIENT_ID;
+    let own_application = settings.discord.own_application();
     let key = if own_application {
         daw.def.discord_asset
     } else {

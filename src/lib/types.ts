@@ -124,6 +124,8 @@ export interface RunningDaw {
 
 /** Exactly what was last sent to Discord. */
 export interface Activity {
+  /** The card's title line; empty when an own application keeps its registered name. */
+  name: string;
   details: string;
   state: string;
   start: number | null;

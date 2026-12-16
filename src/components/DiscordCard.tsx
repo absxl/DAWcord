@@ -53,6 +53,7 @@ export function DiscordCard({ snapshot }: { snapshot: Snapshot }) {
           <div className="dc__card">
             <img className="dc__art" src={art} alt="" />
             <div>
+              {activity.name ? <div className="dc__name">{activity.name}</div> : null}
               <div className="dc__details">{activity.details}</div>
               <div className="dc__state">{activity.state}</div>
               {elapsed !== null ? (
