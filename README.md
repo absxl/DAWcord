@@ -6,8 +6,8 @@
 
 **Your studio, on the record.**
 
-DAWcord keeps a record of every session in FL Studio, Ableton Live or Pro Tools — the hours, the projects, the streaks — and shows what you're working on as Discord Rich Presence. Free, open source, and everything stays on your computer.
-
+DAWcord keeps a record of every session in FL Studio, Ableton Live or Pro Tools and shows what you're working on as Discord Rich Presence. Free, open source, and everything stays on your computer.
+You can Export Import sessions and makes statistics based on DAW usage.
 [![Release](https://img.shields.io/github/v/release/absxl/DAWcord?style=flat-square)](https://github.com/absxl/DAWcord/releases/latest)
 [![Downloads](https://img.shields.io/github/downloads/absxl/DAWcord/total?style=flat-square)](https://github.com/absxl/DAWcord/releases/latest)
 ![Licence](https://img.shields.io/badge/licence-MIT-8834f5?style=flat-square)
