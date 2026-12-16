@@ -9,6 +9,80 @@ release and in the update manifest, so the app shows the same notes as the websi
 
 ## [Unreleased]
 
+## [2.2.0] - 2026-12-16
+
+### Changed
+
+- A large cleanup under the hood: the unreachable `update_stats` command, three dependencies
+  no line referenced (`regex`, `once_cell`, `thiserror`), unused types and fields, and helpers
+  that were written two or three times now written once.
+- CI now checks the dependencies of both halves against known security advisories (RustSec for
+  the core, npm for the interface), and the GitHub actions run pinned to exact commits.
+
+### Fixed
+
+- The card's title line names the DAW actually running. Discord reads that line from the
+  application itself, and DAWcord's application is called "FL Studio", so an Ableton session
+  showed the right picture under the wrong name whatever it played. The name now rides along
+  with every card DAWcord sends for its own application: Ableton Live reads "Ableton Live"
+  and Pro Tools reads "Pro Tools", without an application of one's own. An application of
+  your own still carries the name it was registered with — that is what it was for. The card
+  preview shows the title line too.
+
+- Changing the Discord application from Settings no longer leaves a stray thread behind,
+  and neither does any other disconnect. The reader that listens to Discord now stops when
+  its pipe is let go; before, it kept polling a pipe it no longer owned for as long as
+  Discord kept that pipe open, one thread per disconnect.
+- The tray and the window no longer overwrite each other. A change made from the tray is
+  announced to the interface, so a page that was already open puts the new value on screen
+  instead of putting its own old value back with the next save.
+- A settings file written by a newer DAWcord is read but never written: every value this
+  version understands is used, nothing is saved, and changes are refused with a clear
+  message until DAWcord is updated. Before, an older version would have rewritten the file
+  down to its own format and dropped what it did not know.
+- A settings file that cannot be read is only set aside if moving it actually works. When
+  the file cannot be moved, it is left exactly as it is and nothing is saved this session,
+  instead of being overwritten with defaults a moment later.
+- A failed save from the tray is recorded in the log instead of vanishing.
+- Importing a statistics backup is refused before the file is read when it is larger than
+  64 MB, and a row with an absurdly long DAW or project name is clipped to what a window
+  title could hold, so one row cannot bloat the database.
+- A CSV export keeps formula-looking names as text: a spreadsheet runs a cell that starts
+  with `=`, `+`, `-` or `@` as a formula, and project names come from window titles.
+- Clearing the statistics now really clears them: the freed pages are overwritten with
+  zeros and the database's journal is emptied, instead of leaving the sessions recoverable
+  from the file.
+- Artwork keys are kept only for the DAWs this build knows, and the template fields stop at
+  the same length the engine keeps, instead of accepting more and cutting in silence.
+- The log-detail hint no longer claims that Debug records every detection step; it records
+  a timing for each engine tick.
+- The app opens only `https` links, plain `http` included: every address it opens was https
+  already, and so are the links in the release notes.
+- DAWcord starts even when no log file can be opened anywhere: it tries the temporary folder
+  next and, failing that, runs without a log. The About page and the log commands follow the
+  file wherever it is.
+- The window and file dialogs behind exporting, importing and saving the share card run on a
+  worker thread, so they can no longer hold up anything else the app is doing.
+- The tray icon starts on the right glyph for the taskbar in front of it: on a light taskbar
+  it no longer begins with a white icon until the first change.
+
+### Security
+
+- The website sends a strict Content-Security-Policy (nothing third-party loads, so nothing
+  changes for visitors), with HSTS, `X-Frame-Options: DENY` and a permissions policy beside
+  it. The app's own interface gains the same policy's hard parts: `object-src`, `base-uri`
+  and `form-action` are all refused.
+- The update installer is signed in a build step where no website or interface code runs.
+
+### Removed
+
+- The website stops shipping what nothing asked for: 14 pictures no page ever requested, five
+  screenshots nothing showed, and a deploy workflow that never once worked (the site is
+  published by Cloudflare Workers Builds, which is unchanged).
+- The documents now match reality: the release workflow instead of a runbook that left the
+  repository, the Settings page shows the data folder instead of moving it, and the formatting
+  and lint checks CI runs are written down.
+
 ## [2.2.0-beta.1] - 2026-12-09
 
 ### Changed
@@ -222,7 +296,10 @@ DAWcord is the successor of FL Discord RPC, rewritten as a native Windows applic
 
 - The global keyboard hook and the silent package install on first run.
 
-[Unreleased]: https://github.com/absxl/DAWcord/compare/v2.1.0...HEAD
+[Unreleased]: https://github.com/absxl/DAWcord/compare/v2.2.0...HEAD
+[2.2.0]: https://github.com/absxl/DAWcord/compare/v2.2.0-beta.1...v2.2.0
+[2.2.0-beta.1]: https://github.com/absxl/DAWcord/compare/v2.1.1...v2.2.0-beta.1
+[2.1.1]: https://github.com/absxl/DAWcord/compare/v2.1.0...v2.1.1
 [2.1.0]: https://github.com/absxl/DAWcord/compare/v2.0.3...v2.1.0
 [2.0.3]: https://github.com/absxl/DAWcord/compare/v2.0.2...v2.0.3
 [2.0.2]: https://github.com/absxl/DAWcord/compare/v2.0.1...v2.0.2
