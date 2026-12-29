@@ -9,12 +9,19 @@ release and in the update manifest, so the app shows the same notes as the websi
 
 ## [Unreleased]
 
+## [2.2.1] - 2026-12-29
+
 ### Added
 
 - A "Hide project name" switch on the Presence screen. With it on, the card carries nothing about
   the project: `{project}` and `{file}` come out empty in every template, so the file name cannot
   slip through, and it wins over a custom name. While it is on, the two tokens are struck through
   in the token list and the other name settings are dimmed.
+
+### Security
+
+- `zbus`, part of Tauri's Linux stack and never compiled on Windows, where DAWcord runs, moves to
+  5.19.1, the release that fixes RUSTSEC-2026-0724. The Windows build is unchanged.
 
 ## [2.2.0] - 2026-12-16
 
@@ -303,7 +310,8 @@ DAWcord is the successor of FL Discord RPC, rewritten as a native Windows applic
 
 - The global keyboard hook and the silent package install on first run.
 
-[Unreleased]: https://github.com/absxl/DAWcord/compare/v2.2.0...HEAD
+[Unreleased]: https://github.com/absxl/DAWcord/compare/v2.2.1...HEAD
+[2.2.1]: https://github.com/absxl/DAWcord/compare/v2.2.0...v2.2.1
 [2.2.0]: https://github.com/absxl/DAWcord/compare/v2.2.0-beta.1...v2.2.0
 [2.2.0-beta.1]: https://github.com/absxl/DAWcord/compare/v2.1.1...v2.2.0-beta.1
 [2.1.1]: https://github.com/absxl/DAWcord/compare/v2.1.0...v2.1.1
