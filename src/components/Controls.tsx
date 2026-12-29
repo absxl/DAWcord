@@ -87,9 +87,9 @@ export function Seg<T extends string>({
 }
 
 /** A switch: a native checkbox drawn as a rocker. */
-export function Switch({ id, checked, onChange, label }: { id: string; checked: boolean; onChange: (checked: boolean) => void; label: string }) {
+export function Switch({ id, checked, onChange, label, disabled }: { id: string; checked: boolean; onChange: (checked: boolean) => void; label: string; disabled?: boolean }) {
   return (
-    <input type="checkbox" className="switch" id={id} checked={checked} aria-label={label} onChange={(event) => onChange(event.target.checked)} />
+    <input type="checkbox" className="switch" id={id} checked={checked} aria-label={label} disabled={disabled} onChange={(event) => onChange(event.target.checked)} />
   );
 }
 

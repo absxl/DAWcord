@@ -9,6 +9,13 @@ release and in the update manifest, so the app shows the same notes as the websi
 
 ## [Unreleased]
 
+### Added
+
+- A "Hide project name" switch on the Presence screen. With it on, the card carries nothing about
+  the project: `{project}` and `{file}` come out empty in every template, so the file name cannot
+  slip through, and it wins over a custom name. While it is on, the two tokens are struck through
+  in the token list and the other name settings are dimmed.
+
 ## [2.2.0] - 2026-12-16
 
 ### Changed

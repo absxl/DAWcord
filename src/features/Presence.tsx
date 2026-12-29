@@ -11,6 +11,8 @@ import { DebouncedInput, Field, FieldGroup, Knob, Rack, Seg, Switch } from "../c
 import { PreviewRack } from "../components/DiscordCard";
 
 const TOKENS = ["{project}", "{file}", "{status}", "{daw}", "{time}"];
+/** The tokens that carry the project name, and so come out empty while it is hidden. */
+const NAME_TOKENS = new Set(["{project}", "{file}"]);
 
 type PresencePatch = Partial<PresenceSettings>;
 
@@ -33,6 +35,7 @@ export function PresencePage() {
 
   if (!settings) return null;
   const presence = settings.presence;
+  const hidden = presence.hideProjectName;
 
   const templateField = (id: string, key: "detailsTemplate" | "stateTemplate" | "idleTemplate", name: string, hint: string) => {
     const value = presence[key];
@@ -85,11 +88,14 @@ export function PresencePage() {
             <div className="rack__body" style={{ display: "grid", gap: 8 }}>
               <span className="field__hint">{t("presence.tokensHint")}</span>
               <div className="chips">
-                {TOKENS.map((token) => (
-                  <button key={token} type="button" className="chip" onClick={() => void insertToken(token)}>
-                    {token}
-                  </button>
-                ))}
+                {TOKENS.map((token) => {
+                  const blank = hidden && NAME_TOKENS.has(token);
+                  return (
+                    <button key={token} type="button" className={`chip${blank ? " chip--hidden" : ""}`} title={blank ? t("presence.hiddenToken") : undefined} onClick={() => void insertToken(token)}>
+                      {token}
+                    </button>
+                  );
+                })}
               </div>
             </div>
             <div className="fields fields--stacked">
@@ -101,8 +107,11 @@ export function PresencePage() {
 
           <Rack title={t("presence.nameTitle")}>
             <div className="fields fields--stacked">
+              <Field id="hide-project" name={t("presence.hideName")} hint={t("presence.hideNameHint")} center>
+                <Switch id="hide-project" label={t("presence.hideName")} checked={hidden} onChange={(hideProjectName) => void commit({ hideProjectName }).then(report)} />
+              </Field>
               <Field id="custom-enabled" name={t("presence.customName")} hint={t("presence.customNameHint")} center>
-                <Switch id="custom-enabled" label={t("presence.customName")} checked={presence.customProjectEnabled} onChange={(customProjectEnabled) => void commit({ customProjectEnabled }).then(report)} />
+                <Switch id="custom-enabled" label={t("presence.customName")} checked={presence.customProjectEnabled} disabled={hidden} onChange={(customProjectEnabled) => void commit({ customProjectEnabled }).then(report)} />
               </Field>
               <Field id="custom-name" name={t("presence.customNameValue")} hint={t("presence.customNameValueHint")}>
                 <DebouncedInput
@@ -111,12 +120,12 @@ export function PresencePage() {
                   value={presence.customProjectName}
                   maxLength={80}
                   placeholder={t("presence.customNamePlaceholder")}
-                  disabled={!presence.customProjectEnabled}
+                  disabled={hidden || !presence.customProjectEnabled}
                   onCommit={(customProjectName) => commit({ customProjectName })}
                 />
               </Field>
               <Field id="show-extension" name={t("presence.extension")} hint={t("presence.extensionHint")} center>
-                <Switch id="show-extension" label={t("presence.extension")} checked={presence.showExtension} onChange={(showExtension) => void commit({ showExtension }).then(report)} />
+                <Switch id="show-extension" label={t("presence.extension")} checked={presence.showExtension} disabled={hidden} onChange={(showExtension) => void commit({ showExtension }).then(report)} />
               </Field>
             </div>
           </Rack>

@@ -147,6 +147,8 @@ pub struct Presence {
     pub custom_project_name: String,
     pub custom_project_enabled: bool,
     pub show_extension: bool,
+    /// Nothing about the project goes on the card: `{project}` and `{file}` come out empty.
+    pub hide_project_name: bool,
     pub details_template: String,
     pub state_template: String,
     pub idle_template: String,
@@ -170,6 +172,7 @@ impl Default for Presence {
             custom_project_name: String::new(),
             custom_project_enabled: false,
             show_extension: true,
+            hide_project_name: false,
             details_template: "{project}".to_string(),
             state_template: "{status}".to_string(),
             idle_template: "Idle in {daw}".to_string(),
@@ -389,6 +392,7 @@ mod tests {
         // begins installing updates on its own.
         assert!(parsed.updates.auto_check);
         assert!(!parsed.updates.auto_install);
+        assert!(!parsed.presence.hide_project_name);
     }
 
     #[test]

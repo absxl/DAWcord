@@ -37,6 +37,7 @@ export interface Presence {
   customProjectName: string;
   customProjectEnabled: boolean;
   showExtension: boolean;
+  hideProjectName: boolean;
   detailsTemplate: string;
   stateTemplate: string;
   idleTemplate: string;

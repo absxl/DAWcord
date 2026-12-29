@@ -58,10 +58,14 @@ fn truncate(value: &str, max_units: usize) -> String {
     cut
 }
 
-/// The project name as shown: the custom name when enabled, otherwise the DAW's own name with
-/// or without its file extension.
+/// The project name as shown: nothing while it is hidden, the custom name when enabled, otherwise
+/// the DAW's own name with or without its file extension.
 fn project_display_name(settings: &Settings, daw: &DetectedDaw) -> String {
     let presence = &settings.presence;
+    // Hiding comes first, so it wins over a custom name left switched on.
+    if presence.hide_project_name {
+        return String::new();
+    }
     if presence.custom_project_enabled && !presence.custom_project_name.trim().is_empty() {
         return presence.custom_project_name.trim().to_string();
     }
@@ -69,6 +73,14 @@ fn project_display_name(settings: &Settings, daw: &DetectedDaw) -> String {
         return daw.file_name.clone().unwrap_or_else(|| daw.project.clone());
     }
     daw.project.clone()
+}
+
+/// The file name as shown. It is the project name with its extension, so it is hidden with it.
+fn file_display_name(settings: &Settings, daw: &DetectedDaw) -> String {
+    if settings.presence.hide_project_name {
+        return String::new();
+    }
+    daw.file_name.clone().unwrap_or_else(|| daw.project.clone())
 }
 
 /// A preset in the UI language; custom statuses are used as typed.
@@ -203,11 +215,7 @@ pub fn build(input: &PresenceInput<'_>) -> Activity {
 
     let context = TemplateContext {
         project,
-        file: input
-            .daw
-            .file_name
-            .clone()
-            .unwrap_or_else(|| input.daw.project.clone()),
+        file: file_display_name(input.settings, input.daw),
         status: status.clone(),
         daw: input.daw.def.name,
         elapsed: elapsed_text(input.now, start.unwrap_or(input.session_start)),
@@ -347,6 +355,42 @@ mod tests {
         // Enabled but blank falls back to the real project, as the old app did.
         settings.presence.custom_project_name = "   ".into();
         assert_eq!(project_display_name(&settings, &daw()), "geradaso");
+    }
+
+    /// "Hide project name" leaves nothing of the project on the card. The file name is the
+    /// project name with its extension, so it goes too, and a custom name does not come back
+    /// in its place.
+    #[test]
+    fn a_hidden_project_name_leaves_nothing_on_the_card() {
+        let mut settings = Settings::default();
+        settings.presence.hide_project_name = true;
+        settings.presence.details_template = "{project} · {status}".into();
+        settings.presence.state_template = "{file} in {daw}".into();
+        settings.presence.idle_template = "Idle in {daw}, was {file}".into();
+        let activity = build(&input(&settings, &daw(), true));
+        assert_eq!(activity.details, " · Mixing");
+        assert_eq!(activity.state, " in FL Studio");
+        assert_eq!(
+            build(&input(&settings, &daw(), false)).state,
+            "Idle in FL Studio, was "
+        );
+
+        // Switched on together, hiding wins over the custom name.
+        settings.presence.custom_project_enabled = true;
+        settings.presence.custom_project_name = "Secret Mix".into();
+        assert_eq!(build(&input(&settings, &daw(), true)).details, " · Mixing");
+        assert_eq!(project_display_name(&settings, &daw()), "");
+        assert_eq!(file_display_name(&settings, &daw()), "");
+
+        // With the default templates the first line is left out altogether, which is what
+        // Discord does with blank text, and nothing on the wire names the project.
+        let mut settings = Settings::default();
+        settings.presence.hide_project_name = true;
+        let wire = to_wire(&build(&input(&settings, &daw(), true)));
+        assert!(wire.get("details").is_none());
+        assert_eq!(wire["state"], "Mixing");
+        assert_eq!(wire["name"], "FL Studio", "the DAW is still named");
+        assert!(!wire.to_string().contains("geradaso"), "{wire}");
     }
 
     #[test]

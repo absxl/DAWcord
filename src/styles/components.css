@@ -347,6 +347,11 @@
   transform: translateX(20px);
 }
 
+.switch:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
 .toggle-row {
   display: inline-flex;
   align-items: center;
@@ -659,6 +664,13 @@ kbd {
   background: var(--bg-3);
   border-color: var(--fg-3);
   color: var(--fg-1);
+}
+
+/* A token that renders to nothing, while the project name is hidden. */
+.chip--hidden,
+.chip--hidden:hover {
+  color: var(--fg-3);
+  text-decoration: line-through;
 }
 
 /* ---- Knob: a native range input under a drawn dial ---------------------------------------------- */
