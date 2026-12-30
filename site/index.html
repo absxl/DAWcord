@@ -48,7 +48,7 @@
         "offers": { "@type": "Offer", "price": "0", "priceCurrency": "EUR" },
         "author": { "@type": "Person", "name": "Marcello Carletti", "url": "https://dawcord.carletti.work/" },
         "downloadUrl": "https://dawcord.carletti.work/download/installer",
-        "softwareVersion": "2.1.1",
+        "softwareVersion": "2.2.1",
         "license": "https://opensource.org/licenses/MIT"
       }
     </script>
@@ -68,7 +68,7 @@
           </a>
           <a class="nav__ver" href="#download" title="Latest Windows release">
             <i class="live-dot" aria-hidden="true"></i>
-            <span data-latest-version>v2.1.1</span>
+            <span data-latest-version>v2.2.1</span>
           </a>
         </div>
 
@@ -109,6 +109,7 @@
                   <path d="M12 4.25v11M7.25 10.75 12 15.5l4.75-4.75M5 19.75h14" />
                 </svg>
                 Download for Windows
+                <span class="btn__chip">Recommended</span>
               </a>
               <a class="btn btn--soft btn--big" href="https://github.com/absxl/DAWcord">
                 <svg class="ico" viewBox="0 0 24 24" aria-hidden="true">
@@ -118,7 +119,7 @@
               </a>
             </div>
             <p class="fine hero__meta">
-              <span data-dl-size="installer">3.4 MB</span> installer ·
+              <span data-dl-size="installer">3.3 MB</span> installer ·
               <a href="#download">Portable build</a> · No account · 100% local
             </p>
           </div>
@@ -464,7 +465,7 @@
                       <strong>Signed automatic updates</strong>
                       <span>Verified against a built-in key · Stable or Beta</span>
                     </div>
-                    <span class="tray-mock__tag" data-latest-version>v2.1.1</span>
+                    <span class="tray-mock__tag" data-latest-version>v2.2.1</span>
                   </div>
                   <div class="tray-mock__row">
                     <span class="tray-mock__ico">
@@ -700,7 +701,7 @@
       <section class="section section--alt" id="download">
         <div class="wrap">
           <div class="section__head section__head--center" data-reveal>
-            <p class="eyebrow">Download · <span data-latest-version>v2.1.1</span></p>
+            <p class="eyebrow">Download · <span data-latest-version>v2.2.1</span></p>
             <h2>Get DAWcord.</h2>
             <p class="lead">
               Free, open source, and no account required. Installs for your Windows account in seconds and
@@ -715,12 +716,13 @@
                 <span class="rec-badge">Recommended</span>
               </div>
               <p class="dl-card__meta">
-                <code data-dl-name="installer">DAWcord_2.1.1_x64-setup.exe</code>
-                <span class="dl-card__size" data-dl-size="installer">3.4 MB</span>
+                <code data-dl-name="installer">DAWcord_2.2.1_x64-setup.exe</code>
+                <span class="dl-card__size" data-dl-size="installer">3.3 MB</span>
               </p>
               <p class="dl-card__desc">
-                Best for most Windows users. Adds a Start menu entry, fetches WebView2 on Windows 10 if needed,
-                and supports automatic in-app updates.
+                Best for most Windows users. Installs for your account without administrator rights,
+                adds a Start menu entry, fetches WebView2 on Windows 10 if needed, and updates itself
+                inside the app.
               </p>
               <a class="btn btn--primary btn--full" data-magnetic href="/download/installer">
                 <svg class="ico" viewBox="0 0 24 24" aria-hidden="true">
@@ -730,26 +732,25 @@
               </a>
             </article>
 
-            <article class="dl-card" data-reveal>
-              <div class="dl-card__head">
-                <h3>Portable</h3>
-                <span class="tag">Standalone</span>
+            <aside class="dl-alt" data-reveal>
+              <div>
+                <h3 class="dl-alt__title">Portable build</h3>
+                <p class="dl-card__meta">
+                  <code data-dl-name="portable">DAWcord_2.2.1_x64-portable.exe</code>
+                  <span class="dl-card__size" data-dl-size="portable">7.8 MB</span>
+                </p>
+                <p class="dl-alt__desc">
+                  One file for a USB drive or a studio folder, with nothing installed. It does not
+                  update itself — most people should take the Installer.
+                </p>
               </div>
-              <p class="dl-card__meta">
-                <code data-dl-name="portable">DAWcord_2.1.1_x64-portable.exe</code>
-                <span class="dl-card__size" data-dl-size="portable">8.1 MB</span>
-              </p>
-              <p class="dl-card__desc">
-                One standalone executable to run from anywhere — a studio folder or USB drive. No installer and
-                no Start menu entries.
-              </p>
-              <a class="btn btn--soft btn--full" href="/download/portable">
+              <a class="btn btn--soft" href="/download/portable">
                 <svg class="ico" viewBox="0 0 24 24" aria-hidden="true">
                   <path d="M12 4.25v11M7.25 10.75 12 15.5l4.75-4.75M5 19.75h14" />
                 </svg>
                 Download Portable
               </a>
-            </article>
+            </aside>
           </div>
 
           <div class="dl-notes" data-reveal>

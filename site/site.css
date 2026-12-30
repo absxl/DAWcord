@@ -354,6 +354,18 @@ h4 {
   font-size: 15px;
 }
 
+/* A label inside a button, the accent and its text colour swapped. */
+.btn__chip {
+  padding: 4px 9px;
+  border-radius: var(--radius-pill);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--accent);
+  background: var(--on-accent);
+}
+
 .btn--primary {
   background: var(--accent);
   color: var(--on-accent);
@@ -1635,8 +1647,8 @@ h4 {
 
 .dl-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 20px;
+  grid-template-columns: 1fr;
+  gap: 14px;
   max-width: 860px;
   margin-inline: auto;
 }
@@ -1699,6 +1711,31 @@ h4 {
   margin: 0;
   flex: 1;
   font-size: 15px;
+  line-height: 1.55;
+  color: var(--fg-2);
+}
+
+/* The portable build is offered, not recommended: one quiet row under the installer. */
+.dl-alt {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px 28px;
+  padding: 18px 24px;
+  border-radius: var(--radius-xl);
+  background: var(--bg-0);
+  border: 1px solid var(--line);
+}
+:root[data-mode="oled"] .dl-alt {
+  background: #0a0b0d;
+}
+.dl-alt__title {
+  margin-bottom: 8px;
+  font-size: 17px;
+}
+.dl-alt__desc {
+  margin: 8px 0 0;
+  font-size: 14px;
   line-height: 1.55;
   color: var(--fg-2);
 }
@@ -2164,8 +2201,7 @@ details.closing .faq__a {
     display: none;
   }
   .feat--split,
-  .studio-grid,
-  .dl-grid {
+  .studio-grid {
     grid-template-columns: 1fr;
   }
   .feat--flip .feat__copy,
@@ -2234,6 +2270,10 @@ details.closing .faq__a {
   }
   .hero__actions .btn {
     width: 100%;
+  }
+  .dl-alt {
+    flex-direction: column;
+    align-items: stretch;
   }
 }
 
