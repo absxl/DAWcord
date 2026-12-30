@@ -1,6 +1,7 @@
 // The website, served as static assets by a Cloudflare Worker. Assets answer every path they
 // have; the Worker's script (site-worker.js) answers /download and /api/latest, asking GitHub for
-// the newest release so the download buttons never go stale.
+// the newest release so the download buttons never go stale, and keeps the installation count
+// that the app's check-ins feed, in one Durable Object.
 // Cloudflare Workers Builds publishes it from the repository on every push to main. Nothing is
 // deployed from a developer's machine.
 {
@@ -12,5 +13,11 @@
     "binding": "ASSETS",
     // One page, one address: anything unknown is the page itself, not a 404.
     "not_found_handling": "single-page-application"
-  }
+  },
+  // The installation count. The class is created on deploy; the secret INSTALLS_KEY, set in the
+  // dashboard, is what lets the count be read (/api/installs?key=...).
+  "durable_objects": {
+    "bindings": [{ "name": "INSTALLS", "class_name": "InstallLedger" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["InstallLedger"] }]
 }

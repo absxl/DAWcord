@@ -9,6 +9,14 @@ release and in the update manifest, so the app shows the same notes as the websi
 
 ## [Unreleased]
 
+### Added
+
+- A once-a-day check-in, so that installations can be counted. About thirty seconds after launch,
+  and then every twenty-four hours while DAWcord runs, it tells the DAWcord website that this
+  installation is running. It sends a random ID, the version number and whether this is the
+  portable build, nothing else. The switch is under Settings → Installation count; switching it
+  off also asks the website to forget the installation.
+
 ## [2.2.1] - 2026-12-29
 
 ### Added
