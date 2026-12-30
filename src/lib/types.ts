@@ -27,6 +27,7 @@ export interface General {
   runAtStartup: boolean;
   hotkey: string;
   logLevel: LogLevel;
+  checkIn: boolean;
 }
 
 export interface Presence {

@@ -127,6 +127,7 @@ pub fn run() {
     };
 
     let startup_paths = paths.updates.clone();
+    let data_dir = paths.data.clone();
     let start_hidden = std::env::args().skip(1).any(|arg| arg == "--autostart")
         || settings.get().general.start_minimized;
     let portable = is_portable();
@@ -216,6 +217,7 @@ pub fn run() {
                 &app.state::<App>().whats_new,
             );
             crate::updater::start_auto_check(app.clone());
+            crate::heartbeat::start(app.clone(), data_dir);
             apply_side_effects(&app, &settings.get());
 
             if !start_hidden {

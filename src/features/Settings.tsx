@@ -1,4 +1,4 @@
-/* Settings: appearance, window, shortcut, Discord application, DAWs, updates, data and logs. */
+/* Settings: appearance, window, shortcut, Discord application, DAWs, updates, the installation count, data and logs. */
 
 import { useEffect, useRef, useState } from "react";
 
@@ -194,6 +194,12 @@ export function SettingsPage() {
               {t("settings.checkNowButton")}
             </button>
           </Field>
+        </div>
+      </Rack>
+
+      <Rack title={t("settings.checkinTitle")}>
+        <div className="fields">
+          <ToggleRow id="check-in" label={t("settings.checkIn")} hint={t("settings.checkInHint")} checked={g.checkIn} onSave={(checkIn) => general({ checkIn })} />
         </div>
       </Rack>
 

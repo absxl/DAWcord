@@ -8,7 +8,7 @@ pub const LEGACY_APP_NAME: &str = "FLDiscordRPC";
 
 /// Keeps everything in another folder: to try the app with fresh settings, or to test a
 /// release build without touching the real ones. Nothing is imported from the old app.
-const DATA_DIR_OVERRIDE: &str = "DAWCORD_DATA_DIR";
+pub(crate) const DATA_DIR_OVERRIDE: &str = "DAWCORD_DATA_DIR";
 
 #[derive(Debug, Clone)]
 pub struct AppPaths {

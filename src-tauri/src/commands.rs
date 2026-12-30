@@ -16,6 +16,7 @@ use crate::config::{
 };
 use crate::daw::{self, DawTheme};
 use crate::engine::{RunningDaw, Snapshot};
+use crate::heartbeat;
 use crate::links;
 use crate::logging;
 use crate::platform::audio::AudioMonitor;
@@ -106,9 +107,14 @@ fn daws() -> Vec<DawInfo> {
 /// Applies a settings change and its side effects, then tells the engine to re-evaluate.
 pub fn patch(app: &AppHandle, change: impl FnOnce(&mut Settings)) -> Result<Settings, String> {
     let state = app.state::<App>();
+    let was_counted = state.settings.get().general.check_in;
     let settings = state.settings.update(change)?;
     app::apply_side_effects(app, &settings);
     state.engine.settings_changed();
+    // Switching the check-in off takes the installation out of the count as well.
+    if heartbeat::switched_off(was_counted, settings.general.check_in) {
+        heartbeat::forget(app);
+    }
     Ok((*settings).clone())
 }
 

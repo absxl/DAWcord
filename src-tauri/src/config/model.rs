@@ -116,6 +116,9 @@ pub struct General {
     pub run_at_startup: bool,
     pub hotkey: String,
     pub log_level: LogLevel,
+    /// Tells the DAWcord website once a day that this installation is running, so that
+    /// installations can be counted. See `crate::heartbeat`.
+    pub check_in: bool,
 }
 
 impl Default for General {
@@ -132,6 +135,7 @@ impl Default for General {
             run_at_startup: false,
             hotkey: DEFAULT_HOTKEY.to_string(),
             log_level: LogLevel::Info,
+            check_in: true,
         }
     }
 }
@@ -393,6 +397,9 @@ mod tests {
         assert!(parsed.updates.auto_check);
         assert!(!parsed.updates.auto_install);
         assert!(!parsed.presence.hide_project_name);
+        // The check-in is on unless switched off, so an old settings file without the field
+        // counts from its next start on.
+        assert!(parsed.general.check_in);
     }
 
     #[test]

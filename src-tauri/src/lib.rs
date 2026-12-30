@@ -7,6 +7,7 @@ mod config;
 mod daw;
 mod discord;
 mod engine;
+mod heartbeat;
 mod hotkey;
 mod links;
 mod logging;

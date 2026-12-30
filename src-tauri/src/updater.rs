@@ -35,7 +35,7 @@ const CHECK_EVERY: Duration = Duration::from_secs(60 * 60 * 4);
 const REQUEST_TIMEOUT: Duration = Duration::from_secs(30);
 /// Successful updates kept for the "go back" offer.
 const HISTORY_KEEP: usize = 5;
-const MANIFEST_OVERRIDE: &str = "DAWCORD_UPDATE_MANIFEST";
+pub(crate) const MANIFEST_OVERRIDE: &str = "DAWCORD_UPDATE_MANIFEST";
 const PORTABLE_MESSAGE: &str =
     "The portable build does not update itself. Download the new version from GitHub.";
 
@@ -295,7 +295,7 @@ fn manifest_override() -> Option<Manifest> {
 /// `rustls-no-provider`, which panics on the first client unless a provider was installed
 /// first. The updater plugin does that only inside its own check, which runs after the Beta
 /// channel's lookup and never before a package is downloaded from a local manifest.
-fn prepare_https() {
+pub(crate) fn prepare_https() {
     let _ = rustls::crypto::ring::default_provider().install_default();
 }
 
