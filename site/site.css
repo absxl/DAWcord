@@ -584,6 +584,11 @@ h4 {
   text-underline-offset: 3px;
 }
 
+/* A phrase that must not break across lines, such as "100% local" in the hero. */
+.nowrap {
+  white-space: nowrap;
+}
+
 /* Hero Interactive Stage */
 
 .hero__stage {

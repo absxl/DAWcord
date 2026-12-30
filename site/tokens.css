@@ -1,6 +1,7 @@
 /* DAWcord design tokens.
    The mode (dark / light) switches with `data-mode`; the DAW accent with `data-accent`.
-   Everything else in the stylesheets reads these variables and nothing else. */
+   Everything else in the stylesheets reads these variables and nothing else.
+   The website's copy: scripts/build-site.mjs refreshes it from src/styles/tokens.css. */
 
 :root {
   color-scheme: dark;

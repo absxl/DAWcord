@@ -697,6 +697,8 @@ document.fonts?.ready.then(moveHeroPill);
 // ---- Live release metadata from Cloudflare Worker (/api/latest) ---------------------------------
 
 (() => {
+  const RELEASE = "https://github.com/absxl/DAWcord/releases/latest";
+  const FILE = /^DAWcord_.+_x64-(setup|portable)\.exe$/;
   const fmtMB = (bytes) => `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
   fetch("/api/latest", { headers: { accept: "application/json" } })
     .then((res) => (res.ok ? res.json() : null))
@@ -707,6 +709,13 @@ document.fonts?.ready.then(moveHeroPill);
       for (const kind of ["installer", "portable"]) {
         const asset = data.assets?.[kind];
         if (!asset) continue;
+        // The page's own links lead to the files of the release it was written for. A newer
+        // release moves them, so a click never opens an old installer.
+        if (FILE.test(asset.name)) {
+          for (const el of document.querySelectorAll(`[data-dl="${kind}"]`)) {
+            el.href = `${RELEASE}/download/${asset.name}`;
+          }
+        }
         if (asset.name) {
           for (const el of document.querySelectorAll(`[data-dl-name="${kind}"]`)) el.textContent = asset.name;
         }
