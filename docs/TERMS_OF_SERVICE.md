@@ -1,6 +1,6 @@
 # Terms of Service
 
-**Last updated: November 29, 2026**
+**Last updated: December 30, 2026**
 
 These Terms of Service ("Terms") govern your use of **DAWcord** (the "App"). By downloading,
 installing, or using the App, you agree to these Terms. If you do not agree, do not use the App.
@@ -14,8 +14,9 @@ DAWcord is a Windows program that finds the digital audio workstation you are wo
 the project name from its window title and, when activity is switched on, shows that as Discord
 Rich Presence. It also keeps statistics of your sessions on your computer. Features include
 local preferences, statuses and templates, a session timer, controls in the notification area,
-an optional startup entry and shortcut, signed updates from GitHub, and links to third-party
-services.
+an optional startup entry and shortcut, signed updates from GitHub, a check-in to our website
+once a day so that installations can be counted (on by default, and switched off in Settings),
+and links to third-party services.
 
 The App may change, be suspended, or be discontinued at any time. We do not promise that every
 feature will remain available or work with every version of Windows, of any DAW, or of Discord.

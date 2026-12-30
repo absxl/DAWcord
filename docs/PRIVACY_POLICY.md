@@ -1,14 +1,15 @@
 # Privacy Policy
 
-**Last updated: November 29, 2026**
+**Last updated: December 30, 2026**
 
 This Privacy Policy explains how **DAWcord** (the "App") handles information. The App is a
 Windows desktop program that shows which project is open in your digital audio workstation (FL
 Studio, Ableton Live or Pro Tools) as Discord Rich Presence, and keeps statistics of your
 sessions on your own computer.
 
-The App has no telemetry, no analytics and no user accounts. Almost everything it does happens
-on your computer.
+The App has no user accounts and no advertising, and it does not track what you do in it. Everything
+it does happens on your computer, apart from asking GitHub about updates and the check-in described
+below, both of which you can switch off.
 
 ## 1. Who operates the App
 
@@ -39,6 +40,8 @@ files outside the locations described below.
 The App keeps everything in `%APPDATA%\DAWcord\`:
 
 - `settings.json`: your preferences, statuses, templates, Discord artwork and window options;
+- `install-id`: a random number that tells this installation from another in the count described
+  below;
 - `stats.db`: session statistics. For every session, the DAW, the project name, when it started
   and how long it lasted, including the time spent playing;
 - `logs\dawcord.log`: a diagnostic log, in files of up to 1 MB, five kept;
@@ -68,6 +71,15 @@ nothing but the request itself. GitHub sees the address they come from, as with 
 New versions are downloaded from GitHub as well. The App never sends your settings, project
 names, statistics or logs anywhere.
 
+**Our website (check-in).** So that installations can be counted, the App tells
+dawcord.carletti.work that it is running: about thirty seconds after launch, and then once every
+twenty-four hours while it keeps running. It sends three things: the random number in
+`install-id`, the App's version, and whether this is the portable build. It sends no name of you
+or your computer, and nothing of what you were working on. The website keeps that number with the
+version and the dates it was first and last seen, for the count alone; it keeps no address with
+it. You can switch the check-in off under Settings → Installation count. Switching it off also
+asks the website to forget the number, and deleting the `install-id` file gives the App a new one.
+
 **Links.** "Join Discord server" and "Support on Ko-fi" open a Discord invite and a Ko-fi page
 in your browser. Those services have their own privacy policies. We do not receive your payment
 details through the App.
@@ -75,7 +87,8 @@ details through the App.
 **Website.** dawcord.carletti.work is a static page served by Cloudflare. It sets no cookies,
 loads nothing from third parties and has no analytics. The server hosting it asks GitHub for
 the address of the newest download when you click a download link; nothing about you is sent
-with that question.
+with that question. The same server receives the check-ins described above and keeps their
+count, which is the only thing of ours it stores.
 
 **Sharing.** The share card and text on the Statistics page are made on your computer, from the
 figures you see, only when you ask for one. Where you post them is up to you.
@@ -86,15 +99,17 @@ copy it into a GitHub issue yourself, so read it before you post it.
 
 ## 3. What we do not do
 
-The App has no user accounts, advertising, analytics, tracking, cookies or hosted database of
-ours. We do not sell the information described in this policy, and we do not collect it on our
-servers.
+The App has no user accounts, advertising, tracking or cookies. The only thing we keep on our
+servers is the check-in list described above: for each installation a random number, a version
+and two dates, and nothing that names anyone. We do not sell any information, and nothing else
+described in this policy is collected on our servers.
 
 ## 4. Why the App handles information
 
 Where data-protection law requires a legal basis, we process information to provide the
 features you ask for, following your settings, and to keep the App working and to diagnose
-errors. Local settings, statistics and logs serve only to run the App for you.
+errors. Local settings, statistics and logs serve only to run the App for you. The check-in
+serves only to count installations, so that we know whether the App is in use.
 
 ## 5. Retention and deletion
 
@@ -103,7 +118,8 @@ close the App and delete the `%APPDATA%\DAWcord` folder, and the WebView2 folder
 The uninstaller leaves both in place, so that a new installation finds your settings.
 
 Inside the App, you can clear the statistics on the Statistics page and the log in Settings.
-You can also switch activity off, switch automatic update checks off, or stop using the App.
+You can also switch activity off, switch automatic update checks off, switch the check-in off, or
+stop using the App.
 
 Discord, GitHub and Ko-fi control what they keep. Contact them for anything that concerns
 their services.
@@ -113,7 +129,9 @@ their services.
 Depending on where you live, you may have the right to access, correct, delete, restrict or
 object to the processing of personal information, and to lodge a complaint with a
 data-protection authority. Because the App stores information locally and we keep no account
-database, most requests are fulfilled by deleting the local folder described above.
+database, most requests are fulfilled by deleting the local folder described above. The check-in
+list holds no names, so there is nothing in it to look up; switching the check-in off asks for the
+App's number to be removed from it.
 
 For questions about information we control, contact **marcello@carletti.work**.
 

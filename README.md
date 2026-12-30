@@ -82,7 +82,7 @@ Windows SmartScreen may warn the first time, because the program is not code-sig
 ## Questions
 
 **Does it send anything anywhere?**
-Only the card, to the Discord app on your own computer, and a request to GitHub to look for updates, which you can switch off. No accounts, no analytics, no trackers. The [privacy policy](docs/PRIVACY_POLICY.md) lists every file the app writes.
+Three things: the card, to the Discord app on your own computer; a request to GitHub to look for updates; and a check-in to the DAWcord website once a day, so that installations can be counted, which sends a random ID and the version number and nothing else. Both requests can be switched off. No accounts, no advertising, no trackers. The [privacy policy](docs/PRIVACY_POLICY.md) lists every file the app writes.
 
 **Which DAWs does it work with?**
 FL Studio, Ableton Live and Pro Tools today. The project is read from the DAW's window title, so a DAW update that changes the title can break detection until the next DAWcord release. The About page has a report you can paste into an issue.
